@@ -1,10 +1,11 @@
 """Zero-float symbolic verification suite for:
 'Noncommutative and Multidimensional Feige-Samuels Small-Deviation Theory:
-Exact Collapse Thresholds, Unbounded Quantum-Classical Separation via MUBs
-and Clifford Algebras, and Matrix Small-Ball Bounds'.
+Exact Collapse Thresholds, Unbounded Quantum-Classical Separation,
+and Matrix Small-Ball Bounds'.
 
 Strict zero-float invariant:
 - Zero float literals anywhere in this module.
+- Zero float() calls anywhere in this module.
 - Zero Python '/' (ast.Div) operators anywhere in this module; all exact
   rational arithmetic uses sympy.Rational(a, b) or integer floor division '//'.
 """
@@ -187,11 +188,23 @@ def verify_theorem3_vectorial_abel_helly() -> Dict[str, object]:
     assert sum(p * x[1] for p, x in zip(p_asym, X_asym)) == 1
     assert min(max(x[0] + y[0], x[1] + y[1]) for x in X_asym for y in X_asym) == 3
 
-    # Part D: Strict quantum-classical separation at n=2, d=2: 2 + sqrt(2) > 3
+    # Part D: All-d half-space duality algebraic identity (Theorem 3 for ALL d >= 1)
+    d_sym, lam_sym, c_sym, U_sym, V_sym = sp.symbols("d lam c U V", positive=True)
+    lhs_hs = (d_sym * inv(lam_sym) - U_sym) * inv(c_sym - U_sym) + (
+        d_sym * inv(lam_sym) - V_sym
+    ) * inv(c_sym - V_sym)
+    rhs_hs = 2 - (c_sym - d_sym * inv(lam_sym)) * (inv(c_sym - U_sym) + inv(c_sym - V_sym))
+    assert simplify(lhs_hs - rhs_hs) == 0
+
+    # Part E: Strict quantum-classical separation at n=2, d=2: 2 + sqrt(2) > 3
+    # and exact quantitative classical survival bound at lambda = 2 + sqrt(2): ((sqrt(2)-1)/(2+sqrt(2)))^2 == (17-12*sqrt(2))/2
     assert expand((2 + sqrt(2) - 3) ** 2 - (3 - 2 * sqrt(2))) == 0
+    qsep_d2 = ((sqrt(2) - 1) * inv(2 + sqrt(2))) ** 2
+    assert simplify(qsep_d2 - Rational(1, 2) * (17 - 12 * sqrt(2))) == 0
     assert 2 > 1  # sqrt(2) > 1 => 2 + sqrt(2) > 3
 
     return {
+        "all_d_halfspace_identity_exact": True,
         "helly_abel_identity_exact": True,
         "symmetric_extremizer_lam3": True,
         "asymmetric_iid_extremizer_lam3": True,
@@ -253,7 +266,7 @@ def verify_theorem4_caratheodory_clifford_mub() -> Dict[str, object]:
     # When det(M) == 0: roots are {0, 3, 6} -> lambda_max == 6!
     # When det(M) > 0: since p(6) = -det(M) < 0 and p(+inf) = +inf, lambda_max > 6 STRICTLY!
     L = Symbol("L")
-    det_values = set()
+    det_counts: Dict[str, int] = {}
     for j0, j1, j2 in itertools.product(range(3), repeat=3):
         M = projs[0][j0] + projs[1][j1] + projs[2][j2]
         tr1 = simplify(M.trace().rewrite(sp.cos))
@@ -264,15 +277,16 @@ def verify_theorem4_caratheodory_clifford_mub() -> Dict[str, object]:
         # Verify c_1 = (tr1^2 - tr2)/2 == (81 - 45)/2 == 18!
         assert Rational(1, 2) * (tr1**2 - tr2) == 18
         assert det_val >= 0
-        det_values.add(det_val)
-    assert sp.Integer(0) in det_values
+        key = str(det_val)
+        det_counts[key] = det_counts.get(key, 0) + 1
+    assert det_counts == {"0": 9, "9": 18}
     # Check factoring at det = 0: L^3 - 9*L^2 + 18*L == L*(L - 3)*(L - 6)
     assert expand(L * (L - 3) * (L - 6) - (L**3 - 9 * L**2 + 18 * L)) == 0
 
     return {
         "clifford_d2_pauli_exact": True,
         "clifford_d4_cl5_exact_all_32_signs": True,
-        "mub_c3_all_27_triples_det_set": sorted(str(v) for v in det_values),
+        "mub_c3_det_counts": det_counts,
         "mub_c3_exact_min_lmax": 6,
     }
 

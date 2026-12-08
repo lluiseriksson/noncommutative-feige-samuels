@@ -5,12 +5,12 @@ Standalone, Mathlib-free (`Init`-only) Lean 4.36.0 formalization of the universa
 combinatorial, algebraic, and discrete Helly–Abel pillars underlying:
 
   Lluis Eriksson, "Noncommutative and Multidimensional Feige–Samuels Small-Deviation
-  Theory: Exact Collapse Thresholds, Unbounded Quantum–Classical Separation via MUBs
-  and Clifford Algebras, and Matrix Small-Ball Bounds" (2026).
+  Theory: Exact Collapse Thresholds, Unbounded Quantum–Classical Separation,
+  and Matrix Small-Ball Bounds" (2026).
 
-All 18 theorems compile under `-DwarningAsError=true` with zero `sorryAx`, zero
+All 20 theorems compile under `-DwarningAsError=true` with zero `sorryAx`, zero
 `native_decide`, and zero vacuous/uninhabited hypotheses (1 axiom-free, 2 `[propext]`,
-10 `[propext, Quot.sound]`, 5 `[propext, Classical.choice, Quot.sound]`).
+12 `[propext, Quot.sound]`, 5 `[propext, Classical.choice, Quot.sound]`).
 -/
 
 namespace FeigeMatrix
@@ -256,14 +256,6 @@ theorem helly_bilinear_equiv (A B C D : Int) :
   have hc2 : D * B = B * D := Int.mul_comm D B
   omega
 
-/-- Exact Abel summation by parts identity for arbitrary integer sequences of length `m`:
-    `sum_{r} (a_{r+1} - a_r) * Q_r = a_m * Q_{m-1} - ...` formalized recursively as the
-    discrete telescoping identity `abelDiffSum`. -/
-def abelTelescope : List (Int × Int) -> Int
-  | [] => 0
-  | [(a, _)] => a
-  | (a1, q1) :: (a2, q2) :: rest => (a1 - a2) * q1 + abelTelescope ((a2, q2) :: rest)
-
 /-- Discrete monotonicity preservation: if `0 <= a_1 <= a_2 <= L` and `w_1, w_2, w_3 >= c`,
     then `a_1 * w_1 + (a_2 - a_1) * w_2 + (L - a_2) * w_3 >= L * c`. -/
 theorem linear_increment_lower_bound (L a1 a2 w1 w2 w3 c : Int)
@@ -302,6 +294,61 @@ theorem weighted_inc_sum_ge (xs : List (Int × Int)) (c : Int)
     have hmul : p.1 * c <= p.1 * p.2 := Int.mul_le_mul_of_nonneg_left hp2 hp1
     simp only [incSum, weightedIncSum]
     rw [Int.add_mul]
+    omega
+
+/-- Exact algebraic half-space equivalence for the all-`d` two-vector proof (Theorem 3):
+    with `A = c - U` and `B = c - V` (scaled by `M`), the cleared closed half-space inequality
+    `(d * M - lam * U) * B + (d * M - lam * V) * A >= lam * A * B` is equivalent to
+    `(lam * c - d * M) * (A + B) <= lam * A * B`. -/
+theorem two_vec_all_d_halfspace_equiv (d M lam c U V : Int) :
+    (d * M - lam * U) * (c - V) + (d * M - lam * V) * (c - U) - lam * (c - U) * (c - V) =
+    lam * (c - U) * (c - V) - (lam * c - d * M) * ((c - U) + (c - V)) := by
+  have h1 : (d * M - lam * U) * (c - V) =
+      (d * M - lam * c) * (c - V) + lam * (c - U) * (c - V) := by
+    have : d * M - lam * U = (d * M - lam * c) + lam * (c - U) := by
+      rw [Int.mul_sub]; omega
+    rw [this, Int.add_mul]
+  have h2 : (d * M - lam * V) * (c - U) =
+      (d * M - lam * c) * (c - U) + lam * (c - V) * (c - U) := by
+    have : d * M - lam * V = (d * M - lam * c) + lam * (c - V) := by
+      rw [Int.mul_sub]; omega
+    rw [this, Int.add_mul]
+  have hcomm : lam * (c - V) * (c - U) = lam * (c - U) * (c - V) := by
+    rw [Int.mul_assoc, Int.mul_comm (c - V) (c - U), ← Int.mul_assoc]
+  have h3 : (d * M - lam * c) * (c - V) + (d * M - lam * c) * (c - U) =
+      -((lam * c - d * M) * ((c - U) + (c - V))) := by
+    have ha : (d * M - lam * c) * (c - V) + (d * M - lam * c) * (c - U) =
+        (d * M - lam * c) * ((c - U) + (c - V)) := by
+      rw [Int.mul_add]; omega
+    have hb : d * M - lam * c = -(lam * c - d * M) := by omega
+    rw [ha, hb, Int.neg_mul]
+  rw [h1, h2, hcomm]
+  omega
+
+/-- Exact cleared collapse deduction for ALL dimensions `d >= 1` (Theorem 3):
+    if `A + B > 0`, the integral bound `lam * A * B <= M * (A + B)` holds, and the
+    half-space bound `(lam * c - d * M) * (A + B) <= lam * A * B` holds, then
+    `lam * c <= (d + 1) * M`, i.e., `c <= (d + 1) / lam` (yielding
+    `P(||X_1 + X_2||_inf < lam) >= ((lam - (d + 1)) / lam)^2`). -/
+theorem two_vec_all_d_collapse_bound (d M lam c A B : Int)
+    (hAB : 0 < A + B)
+    (hint : lam * A * B <= M * (A + B))
+    (hconv : (lam * c - d * M) * (A + B) <= lam * A * B) :
+    lam * c <= (d + 1) * M := by
+  have h1 : (lam * c - d * M) * (A + B) <= M * (A + B) := Int.le_trans hconv hint
+  have h2 : (lam * c - (d + 1) * M) * (A + B) <= 0 := by
+    have : (lam * c - (d + 1) * M) * (A + B) =
+        (lam * c - d * M) * (A + B) - M * (A + B) := by
+      rw [← Int.sub_mul]
+      have hdm : lam * c - d * M - M = lam * c - (d + 1) * M := by
+        rw [Int.add_mul, Int.one_mul]; omega
+      rw [hdm]
+    omega
+  if hle : lam * c <= (d + 1) * M then
+    exact hle
+  else
+    have hpos : 0 < lam * c - (d + 1) * M := by omega
+    have hprod : 0 < (lam * c - (d + 1) * M) * (A + B) := Int.mul_pos hpos hAB
     omega
 
 /-! ## Section 4: Theorem 4 — Constant-Trace Carathéodory Ceiling & Qubit Exactness -/

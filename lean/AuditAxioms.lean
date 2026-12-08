@@ -3,9 +3,9 @@ import FeigeMatrix
 /-!
 # Exhaustive Axiom Audit for `FeigeMatrix`
 
-Prints the axiom dependencies of EVERY theorem in `FeigeMatrix.lean` (18/18 theorems).
+Prints the axiom dependencies of EVERY theorem in `FeigeMatrix.lean` (20/20 theorems).
 Expected result: zero `sorryAx`, zero `native_decide` (1 axiom-free, 2 `[propext]`,
-10 `[propext, Quot.sound]`, 5 `[propext, Classical.choice, Quot.sound]`).
+12 `[propext, Quot.sound]`, 5 `[propext, Classical.choice, Quot.sound]`).
 -/
 
 #print axioms FeigeMatrix.list_cauchy_schwarz
@@ -19,6 +19,8 @@ Expected result: zero `sorryAx`, zero `native_decide` (1 axiom-free, 2 `[propext
 #print axioms FeigeMatrix.helly_bilinear_equiv
 #print axioms FeigeMatrix.linear_increment_lower_bound
 #print axioms FeigeMatrix.weighted_inc_sum_ge
+#print axioms FeigeMatrix.two_vec_all_d_halfspace_equiv
+#print axioms FeigeMatrix.two_vec_all_d_collapse_bound
 #print axioms FeigeMatrix.constant_trace_hs_radius_sq
 #print axioms FeigeMatrix.traceless_frob_ceiling_cancellation
 #print axioms FeigeMatrix.qubit_caratheodory_ceiling_exact
