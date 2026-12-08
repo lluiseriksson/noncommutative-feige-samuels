@@ -1,0 +1,11 @@
+name = "FeigeMatrix"
+version = "0.1.0"
+defaultTargets = ["FeigeMatrix", "AuditAxioms"]
+
+[[lean_lib]]
+name = "FeigeMatrix"
+moreLeanArgs = ["-DwarningAsError=true"]
+
+[[lean_lib]]
+name = "AuditAxioms"
+moreLeanArgs = ["-DwarningAsError=true"]

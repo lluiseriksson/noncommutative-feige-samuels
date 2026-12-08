@@ -1,0 +1,779 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{problem}[theorem]{Open Problem}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\lmax}{\lambda_{\max}}
+\newcommand{\lcrit}{\lambda_{\mathrm{crit}}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ext}{\operatorname{ext}}
+\newcommand{\Id}{I}
+\newcommand{\HS}{\mathrm{F}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\Mat}{M_d(\mathbb{C})_+}
+\newcommand{\Htr}{\mathcal{H}_d^0}
+\newcommand{\Tconst}{\mathcal{T}_d}
+
+\title{\textbf{Noncommutative and Multidimensional Feige--Samuels Small-Deviation Theory: Exact Collapse Thresholds, Quantum--Classical Separation, and Matrix Small-Ball Bounds}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 8, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Following the 2026 resolutions of the classical scalar ($d=1$) conjectures of Samuels (1966) and Feige (2006) on small-deviation probabilities for sums of independent nonnegative random variables, we develop the multidimensional ($\mathbb{R}_+^d$) and noncommutative positive semidefinite matrix ($M_d(\mathbb{C})_+$) theory. For independent Borel random matrices $X_1,\dots,X_n \in M_d(\mathbb{C})_+$ satisfying $\mathbb{E}[X_i] \preceq \mu_i I_d$, we study the sharp small-deviation collapse threshold $\lambda_{\mathrm{crit}}$ below which $\inf \mathbb{P}(\lambda_{\max}(\sum_{i=1}^n X_i) < \lambda) = 0$.
+
+Our main results are fivefold. First, we prove a deterministic $n$-matrix block-Frobenius inequality and deduce an explicit quantitative matrix Feige--Samuels small-ball bound for all $n \ge 2$, $d \ge 1$, and $\mu_1,\dots,\mu_n > 0$, yielding $\lambda_{\mathrm{crit}}^{\mathrm{mat}}(n,d) \le d + (n-1)\sqrt{d}$ (strictly improving the trace bound $nd$ for all $n,d \ge 2$). Second, for $n=2$ we match this bound unconditionally for every $d \ge 1$ and $\mu_1,\mu_2 > 0$ using computational and discrete Fourier bases, proving the exact formula
+\[
+\lambda_{\mathrm{crit}}^{\mathrm{mat}}(2,d;\mu_1,\mu_2) = \frac{d(\mu_1+\mu_2) + \sqrt{d^2(\mu_1-\mu_2)^2 + 4d\mu_1\mu_2}}{2},
+\qquad
+\lambda_{\mathrm{crit}}^{\mathrm{mat}}(2,d) = d + \sqrt{d},
+\]
+which strictly exceeds SIC-POVM constructions $d(1+(d+1)^{-1/2})$ for every $d \ge 2$. Third, in the commutative cone $\mathbb{R}_+^2$ we establish the exact threshold $\lambda_{\mathrm{crit}}^{\mathrm{vec}}(2,2) = 3$ together with the uniform quantitative bound $\mathbb{P}(\|X_1+X_2\|_\infty < \lambda) \ge ((\lambda-3)/(3\lambda))^2$ for all $\lambda > 3$ via a continuous Abel--Helly duality proof for general Borel laws, proving strict quantum--classical separation $\lambda_{\mathrm{crit}}^{\mathrm{mat}}(2,2) = 2+\sqrt{2} > 3 = \lambda_{\mathrm{crit}}^{\mathrm{vec}}(2,2)$. Fourth, in the constant-trace regime $\operatorname{Tr}(X_i)=d$ we prove a sharp Carath\'eodory--second-moment selection law giving $\lambda_{\mathrm{crit}}^{\mathrm{mat},\,\mathrm{tr}=d}(n,d) \le n + (d-1)\sqrt{\min(n, d^2-1)}$ for all $n \ge 1$, $d \ge 2$, determine the exact all-$n$ qubit law $\lambda_{\mathrm{crit}}^{\mathrm{mat},\,\mathrm{tr}=2}(n,2) = n + \sqrt{\min(n,3)}$, and construct multi-matrix quantum separations via Clifford algebras $\mathrm{Cl}_{2k+1}$ and Wootters--Fields $3$-MUBs in $\mathbb{C}^3$ (exact minimum eigenvalue $6 > 5$). Fifth, we prove that the scalar Feige threshold $\lambda = n+1$ collapses identically to $0$ in every dimension $d \ge 2$. Core algebraic and combinatorial ingredients are independently machine-checked in standalone Lean~4.36.0 ($18$ theorems, zero \texttt{sorry}, zero \texttt{native\_decide}) and an AST-audited zero-float SymPy suite.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+In 1966, Samuels~\cite{Samuels1966} initiated the study of uniform lower bounds on the lower tail $\Prob(\sum_{i=1}^n X_i < \lambda)$ for independent nonnegative random variables $X_1,\dots,X_n$ with prescribed means $\E[X_i] = \mu_i$ and no variance assumptions. Forty years later, Feige~\cite{Feige2006} independently conjectured that for independent nonnegative random variables with $\E[X_i] \le 1$, the lower-tail probability at $\lambda = n+1$ satisfies $\Prob(\sum_{i=1}^n X_i < n+1) \ge 1/e$ (with the sharp finite-$n$ threshold $(1 - 1/(n+1))^n$ achieved by $\{0, n+1\}$-valued variables), and proved a universal bound of $1/13$. Both long-standing scalar ($d=1$) conjectures were resolved in 2026: Fu, Han, Wang, Yan, Zhang, and Zhou~\cite{FuEtAl2026} established the sharp small-deviation inequalities including Feige's conjecture, and Ling~\cite{Ling2026} resolved Samuels' conjecture.
+
+A natural and fundamentally new frontier opens immediately once the scalar cone $\mathbb{R}_+$ is replaced by the multidimensional nonnegative orthant $\mathbb{R}_+^d$ (equivalently, diagonal positive semidefinite matrices with operator norm $\|x\|_\infty$) or the full noncommutative positive semidefinite cone $\Mat = \{A \in M_d(\mathbb{C}) : A = A^\dagger,\, A \succeq 0\}$ equipped with the operator norm $\lmax(A)$. Whereas matrix concentration inequalities of Ahlswede--Winter and Tropp~\cite{Tropp2012} control \emph{upper} tails under boundedness or variance assumptions, variance-free \emph{small-deviation} lower bounds for sums of independent PSD matrices with only a first-moment constraint $\E[X_i] \preceq \mu_i \Id_d$ exhibit phenomena absent in $d=1$:
+\begin{enumerate}
+    \item \textbf{Non-trivial collapse thresholds.} In $d=1$, Markov's inequality immediately yields $\Prob(\sum_{i=1}^n X_i < \lambda) \ge 1 - (\sum_{i=1}^n \mu_i)/\lambda > 0$ for every $\lambda > \sum_{i=1}^n \mu_i$, so the small-deviation infimum collapses to $0$ precisely at $\lambda = \sum_{i=1}^n \mu_i$ (i.e., $\lambda = n$ when $\mu_i = 1$). In dimension $d \ge 2$, the naive trace bound $\lmax(\sum X_i) \le \Tr(\sum X_i)$ only prevents collapse above $nd$, whereas trivial diagonal examples already force collapse up to $n + d - 1$. What is the exact collapse threshold between $n + d - 1$ and $nd$?
+    \item \textbf{Quantum--classical separation.} Does noncommutativity strictly raise the collapse threshold above the commutative (vectorial) cone $\mathbb{R}_+^d$? Equivalently, can mutually unbiased or anticommuting random PSD operators conspire to keep $\lmax(\sum_{i=1}^n X_i)$ strictly above the worst-case classical threshold with probability~$1$, even while every summand has isotropic mean $\E[X_i] = \Id_d$?
+    \item \textbf{Failure of the scalar Feige level $\lambda = n+1$.} Does any dimension-independent small-ball bound survive at $\lambda = n+1$ when $d \ge 2$?
+\end{enumerate}
+
+\subsection{Formal Definitions}\label{subsec:defs}
+
+Throughout, $n \ge 1$ and $d \ge 1$ are positive integers, $\Id_d \in M_d(\mathbb{C})$ is the identity matrix, and $\lmax(A)$ denotes the largest eigenvalue of a Hermitian matrix $A$. For a Hermitian matrix $A$, $\|A\|_\HS = (\Tr(A^2))^{1/2}$ is the Frobenius (Hilbert--Schmidt) norm and $\|A\|_\op = \max_j |\lambda_j(A)|$ is the operator norm. For real vectors $x \in \mathbb{R}_+^d$, we identify $x$ with $\operatorname{diag}(x_1,\dots,x_d) \in \Mat$, so $\lmax(\operatorname{diag}(x)) = \|x\|_\infty = \max_{1 \le j \le d} x_j$. We also write $t_+ := \max(t, 0)$ for $t \in \mathbb{R}$.
+
+\begin{definition}[Small-deviation collapse thresholds]\label{def:lcrit}
+Let $n, d \ge 1$ and $\mu_1,\dots,\mu_n > 0$.
+\begin{enumerate}
+    \item The \emph{noncommutative (matrix) collapse threshold} is
+    \[
+    \lcrit^{\mathrm{mat}}(n,d;\mu_1,\dots,\mu_n) := \inf\left\{\lambda > 0 : \inf_{\substack{X_1,\dots,X_n \in \Mat \text{ indep.} \\ \E[X_i] \preceq \mu_i \Id_d}} \Prob\!\left(\lmax\!\left(\sum_{i=1}^n X_i\right) < \lambda\right) > 0\right\},
+    \]
+    where the inner infimum runs over all mutually independent Borel random matrices $X_1,\dots,X_n$ in $\Mat$ satisfying $\E[X_i] \preceq \mu_i \Id_d$. In the isotropic equal-means case $\mu_1 = \dots = \mu_n = 1$, we write $\lcrit^{\mathrm{mat}}(n,d) := \lcrit^{\mathrm{mat}}(n,d;1,\dots,1)$.
+    \item The \emph{commutative (vectorial) collapse threshold} $\lcrit^{\mathrm{vec}}(n,d;\mu_1,\dots,\mu_n)$ (and $\lcrit^{\mathrm{vec}}(n,d)$ when $\mu_i=1$) is defined identically with $X_1,\dots,X_n$ restricted to the commutative cone $\mathbb{R}_+^d \hookrightarrow \Mat$ (so $\E[X_i] \le \mu_i (1,\dots,1)$ coordinatewise and $\lmax$ becomes $\|\cdot\|_\infty$).
+    \item The \emph{constant-trace matrix collapse threshold} is defined on the compact slice $\Tconst := \{A \in \Mat : \Tr(A) = d\}$ by
+    \[
+    \lcrit^{\mathrm{mat},\,\mathrm{tr}=d}(n,d) := \inf\left\{\lambda > 0 : \inf_{\substack{X_1,\dots,X_n \in \Tconst \text{ indep.} \\ \E[X_i] = \Id_d}} \Prob\!\left(\lmax\!\left(\sum_{i=1}^n X_i\right) < \lambda\right) > 0\right\}.
+    \]
+    Note that any law supported on $\Tconst$ with $\E[X_i] \preceq \Id_d$ automatically satisfies $\E[X_i] = \Id_d$ because $\Tr(\Id_d - \E[X_i]) = 0$ and $\Id_d - \E[X_i] \succeq 0$.
+\end{enumerate}
+\end{definition}
+
+Clearly, $\lcrit^{\mathrm{vec}}(n,d) \le \lcrit^{\mathrm{mat}}(n,d)$ and $\lcrit^{\mathrm{mat},\,\mathrm{tr}=d}(n,d) \le \lcrit^{\mathrm{mat}}(n,d)$ for all $n, d \ge 1$. Moreover, for $n=1$ we have $\lcrit^{\mathrm{vec}}(1,d) = \lcrit^{\mathrm{mat}}(1,d) = d$ (upper bound by Markov on $\Tr(X_1)$; lower bound by $X_1 \sim \mathrm{Unif}\{d e_j e_j^\dagger : 1 \le j \le d\}$), and for $d=1$ we have $\lcrit^{\mathrm{vec}}(n,1;\mu_1,\dots,\mu_n) = \lcrit^{\mathrm{mat}}(n,1;\mu_1,\dots,\mu_n) = \sum_{i=1}^n \mu_i$ (upper bound by Markov; lower bound by deterministic $X_i \equiv \mu_i$).
+
+\subsection{Summary of Main Results}\label{subsec:summary}
+
+We establish five main theorems resolving the basic structure of this noncommutative and multidimensional small-deviation theory:
+
+\begin{itemize}
+    \item \textbf{Theorem~\ref{thm:block-frob} (Universal $n$-Matrix Block-Frobenius Law \& Matrix Feige--Samuels Bound).} For all $n \ge 2$, $d \ge 1$, $\mu_1,\dots,\mu_n > 0$, and $\lambda > \max_k d\mu_k$ satisfying
+    \[
+    \frac{n-1}{n}\, d \sum_{1 \le i \ne j \le n} \frac{\mu_i \mu_j}{(\lambda - d\mu_i)(\lambda - d\mu_j)} < 1,
+    \]
+    we have
+    \[
+    \Prob\!\left(\lmax\!\left(\sum_{i=1}^n X_i\right) < \lambda\right)
+    \;\ge\;
+    \left(\prod_{k=1}^n \frac{\lambda - d\mu_k}{\lambda}\right)
+    \left(1 - \frac{n-1}{n} d \sum_{1 \le i \ne j \le n} \frac{\mu_i \mu_j}{(\lambda - d\mu_i)(\lambda - d\mu_j)}\right) > 0.
+    \]
+    In particular, $\lcrit^{\mathrm{mat}}(n,d) \le d + (n-1)\sqrt{d}$ for all $n \ge 2, d \ge 1$, strictly improving the naive trace bound $nd$ whenever $n, d \ge 2$.
+    \item \textbf{Theorem~\ref{thm:two-matrix} (Exact Two-Matrix Noncommutative Collapse Threshold).} For all $d \ge 1$ and $\mu_1, \mu_2 > 0$, the upper bound of Theorem~\ref{thm:block-frob} is exact:
+    \[
+    \lcrit^{\mathrm{mat}}(2,d;\mu_1,\mu_2) = \frac{d(\mu_1+\mu_2) + \sqrt{d^2(\mu_1-\mu_2)^2 + 4d\mu_1\mu_2}}{2},
+    \qquad
+    \lcrit^{\mathrm{mat}}(2,d) = d + \sqrt{d},
+    \]
+    attained unconditionally by independent rank-$1$ projections onto the computational and discrete Fourier bases. For every $d \ge 2$, this strictly surpasses the SIC-POVM value $d(1 + (d+1)^{-1/2})$.
+    \item \textbf{Theorem~\ref{thm:vec-22} (Exact Vectorial Threshold $\lcrit^{\mathrm{vec}}(2,2) = 3$ and Strict Quantum--Classical Separation).} For all independent Borel vectors $X_1, X_2 \in \mathbb{R}_+^2$ with $\E[X_i] \le (1,1)$ and all $\lambda > 3$,
+    \[
+    \Prob\!\left(\|X_1 + X_2\|_\infty < \lambda\right) \;\ge\; \left(\frac{\lambda - 3}{3\lambda}\right)^2 > 0,
+    \]
+    yielding $\lcrit^{\mathrm{vec}}(2,2) = 3$ (with two distinct extremizing families) and strict quantum--classical separation $\lcrit^{\mathrm{mat}}(2,2) = 2 + \sqrt{2} > 3 = \lcrit^{\mathrm{vec}}(2,2)$: at $\lambda = 2+\sqrt{2}$, commutative pairs retain uniform small-ball probability at least $(17 - 12\sqrt{2})/18 > 0$, whereas quantum pairs collapse to $0$. Moreover, $\lcrit^{\mathrm{vec}}(n,d) \ge n + d - 1$ for all $n, d \ge 1$.
+    \item \textbf{Theorem~\ref{thm:const-trace} (Constant-Trace Carath\'eodory Selection Law, Exact All-$n$ Qubit Law, Clifford Chains, and $3$-MUBs).} For all $n \ge 1$ and $d \ge 2$,
+    \[
+    \lcrit^{\mathrm{mat},\,\mathrm{tr}=d}(n,d) \;\le\; n + (d-1)\sqrt{\min(n, d^2-1)},
+    \]
+    with the explicit quantitative bound $\Prob(\lmax(\sum X_i) < \lambda) \ge 1 - \frac{n(d-1)^2}{(\lambda-n)^2}$ for $n \le d^2-1$ and uniform strict positivity via Prokhorov compactness + Carath\'eodory extreme-point selection for all $n > d^2-1$. For qubits ($d=2$), this determines the exact all-$n$ threshold
+    \[
+    \lcrit^{\mathrm{mat},\,\mathrm{tr}=2}(n,2) \;=\; n + \sqrt{\min(n,3)} \qquad (\forall\, n \ge 1).
+    \]
+    In higher dimensions, Clifford algebras $\mathrm{Cl}_{2k+1}$ in $M_{2^k}(\mathbb{C})_+$ yield $\lcrit^{\mathrm{mat},\,\mathrm{tr}=2^k}(n, 2^k) \ge n + \sqrt{\min(n, 2k+1)}$, and Wootters--Fields $3$-MUBs in $\mathbb{C}^3$ satisfy $\lcrit^{\mathrm{mat},\,\mathrm{tr}=3}(3,3) \ge 6 > 5 = 3+3-1$ (exact minimum eigenvalue $6$ across all $27$ triples).
+    \item \textbf{Theorem~\ref{thm:feige-collapse} (Collapse of Scalar Feige $\lambda = n+1$ in All $d \ge 2$).} For every $d \ge 2$ and $n \ge 1$, the strict scalar Feige probability $\inf \Prob(\lmax(\sum_{i=1}^n X_i) < n+1)$ vanishes identically, even in $\mathbb{R}_+^d$; for $d \ge 3$ (or in $\Mat$ for all $d \ge 2, n \ge 2$), the non-strict probability $\inf \Prob(\lmax(\sum_{i=1}^n X_i) \le n+1)$ also collapses to $0$. Even within zero-permitting rank-$1$ diagonal laws $X_i \in \{0, (n+1)e_k e_k^\dagger\}$, the probability equals $(1 - d/(n+1))_+^n \to e^{-d}$ and vanishes for all $d \ge n+1$.
+\end{itemize}
+
+\section{Universal \texorpdfstring{$n$}{n}-Matrix Block-Frobenius Law}\label{sec:block-frob}
+
+We begin with a deterministic spectral-Frobenius inequality for arbitrary finite collections of PSD matrices.
+
+\begin{lemma}[Deterministic $n$-Matrix Block-Frobenius Inequality]\label{lem:det-block-frob}
+Let $n \ge 2$, $d \ge 1$, $\lambda > 0$, and $A_1,\dots,A_n \in \Mat$. If $\lmax(\sum_{i=1}^n A_i) \ge \lambda$, then
+\begin{equation}\label{eq:det-block-frob}
+\frac{n}{n-1}\prod_{k=1}^n (\lambda - \Tr(A_k))_+
+\;\le\;
+\sum_{1 \le i \ne j \le n} \Tr(A_i A_j) \prod_{k \notin \{i,j\}} (\lambda - \Tr(A_k))_+.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Set $t_k := \Tr(A_k) \ge 0$. If $t_k \ge \lambda$ for at least one $k \in \{1,\dots,n\}$, then the left-hand side of~\eqref{eq:det-block-frob} vanishes, while every term on the right-hand side is nonnegative since $\Tr(A_i A_j) = \|A_i^{1/2} A_j^{1/2}\|_\HS^2 \ge 0$.
+
+Assume therefore that $t_k < \lambda$ for all $k=1,\dots,n$. Form the $d \times nd$ block matrix $R := [A_1^{1/2}, \dots, A_n^{1/2}]$ and its $nd \times nd$ Gram matrix $M := R^\dagger R \in M_{nd}(\mathbb{C})_+$, whose $(i,j)$-block is $M_{ij} = A_i^{1/2} A_j^{1/2}$. Because $RR^\dagger = \sum_{i=1}^n A_i$ and $R^\dagger R = M$ share the same nonzero eigenvalues, we have $\lmax(M) = \lmax(\sum_{i=1}^n A_i) \ge \lambda$. Let $v = (v_1,\dots,v_n)^\top \in \mathbb{C}^{nd}$ (with $v_i \in \mathbb{C}^d$) be a unit eigenvector of $M$ attaining $\lmax(M)$, so $\sum_{i=1}^n \|v_i\|_2^2 = 1$ and
+\[
+\lambda \;\le\; \langle v, M v \rangle \;=\; \sum_{i=1}^n \langle v_i, A_i v_i \rangle + \sum_{1 \le i \ne j \le n} \langle v_i, A_i^{1/2} A_j^{1/2} v_j \rangle.
+\]
+For each diagonal term, $\langle v_i, A_i v_i \rangle \le \lmax(A_i)\|v_i\|_2^2 \le t_i \|v_i\|_2^2$. For each off-diagonal term ($i \ne j$), Cauchy--Schwarz and the inequality $\|B\|_\op \le \|B\|_\HS$ give
+\begin{align*}
+\bigl|\langle v_i, A_i^{1/2} A_j^{1/2} v_j \rangle\bigr|
+&\;\le\; \|A_i^{1/2} A_j^{1/2}\|_\op \|v_i\|_2 \|v_j\|_2 \\
+&\;\le\; \|A_i^{1/2} A_j^{1/2}\|_\HS \|v_i\|_2 \|v_j\|_2
+\;=\; \sqrt{\Tr(A_i A_j)}\,\|v_i\|_2 \|v_j\|_2,
+\end{align*}
+using $\|A_i^{1/2} A_j^{1/2}\|_\HS^2 = \Tr(A_j^{1/2} A_i A_j^{1/2}) = \Tr(A_i A_j)$. Rearranging $\lambda \sum_{i=1}^n \|v_i\|_2^2 = \lambda$ yields
+\[
+\sum_{i=1}^n (\lambda - t_i)\|v_i\|_2^2
+\;\le\;
+\sum_{1 \le i \ne j \le n} \sqrt{\Tr(A_i A_j)}\,\|v_i\|_2 \|v_j\|_2.
+\]
+Define $u_i := \sqrt{\lambda - t_i}\,\|v_i\|_2 \ge 0$ (so $\|u\|_2^2 = \sum_{i=1}^n (\lambda - t_i)\|v_i\|_2^2 > 0$ because $\lambda - t_i > 0$ and $\sum \|v_i\|_2^2 = 1$) and define the real symmetric $n \times n$ matrix $H = (H_{ij})$ by $H_{ii} := 0$ and
+\[
+H_{ij} := \frac{\sqrt{\Tr(A_i A_j)}}{\sqrt{(\lambda - t_i)(\lambda - t_j)}} \qquad (i \ne j).
+\]
+Then $\langle u, H u \rangle \ge \|u\|_2^2$, so the largest eigenvalue $\eta_1 = \lmax(H)$ satisfies $\eta_1 \ge 1$. Since $\Tr(H) = 0$, the remaining $n-1$ eigenvalues $\eta_2,\dots,\eta_n$ of $H$ satisfy $\sum_{r=2}^n \eta_r = -\eta_1$. By the Cauchy--Schwarz inequality,
+\[
+\|H\|_\HS^2
+\;=\; \eta_1^2 + \sum_{r=2}^n \eta_r^2
+\;\ge\; \eta_1^2 + \frac{1}{n-1}\left(\sum_{r=2}^n \eta_r\right)^2
+\;=\; \frac{n}{n-1}\eta_1^2
+\;\ge\; \frac{n}{n-1}.
+\]
+On the other hand, $\|H\|_\HS^2 = \sum_{i \ne j} H_{ij}^2 = \sum_{i \ne j} \frac{\Tr(A_i A_j)}{(\lambda - t_i)(\lambda - t_j)}$. Multiplying both sides of $\frac{n}{n-1} \le \|H\|_\HS^2$ by $\prod_{k=1}^n (\lambda - t_k) > 0$ gives~\eqref{eq:det-block-frob}.
+\end{proof}
+
+\begin{theorem}[Quantitative Matrix Feige--Samuels Inequality]\label{thm:block-frob}
+Let $n \ge 2$, $d \ge 1$, and $\mu_1,\dots,\mu_n > 0$. Let $X_1,\dots,X_n \in \Mat$ be mutually independent Borel random matrices with $\E[X_i] \preceq \mu_i \Id_d$ for all $i=1,\dots,n$. For every $\lambda > \max_{1 \le k \le n} d\mu_k$ such that
+\begin{equation}\label{eq:block-frob-cond}
+\frac{n-1}{n}\, d \sum_{1 \le i \ne j \le n} \frac{\mu_i \mu_j}{(\lambda - d\mu_i)(\lambda - d\mu_j)} \;<\; 1,
+\end{equation}
+we have the uniform small-deviation lower bound
+\begin{equation}\label{eq:block-frob-bound}
+\Prob\!\left(\lmax\!\left(\sum_{i=1}^n X_i\right) < \lambda\right)
+\;\ge\;
+\left(\prod_{k=1}^n \frac{\lambda - d\mu_k}{\lambda}\right)
+\left(1 - \frac{n-1}{n}\, d \sum_{1 \le i \ne j \le n} \frac{\mu_i \mu_j}{(\lambda - d\mu_i)(\lambda - d\mu_j)}\right) \;>\; 0.
+\end{equation}
+In the equal-means case $\mu_1 = \dots = \mu_n = 1$, for every $\lambda > d + (n-1)\sqrt{d}$,
+\begin{equation}\label{eq:block-frob-equal}
+\Prob\!\left(\lmax\!\left(\sum_{i=1}^n X_i\right) < \lambda\right)
+\;\ge\;
+\left(1 - \frac{d}{\lambda}\right)^n \left(1 - \frac{(n-1)^2 d}{(\lambda - d)^2}\right) \;>\; 0,
+\end{equation}
+and consequently $\lcrit^{\mathrm{mat}}(n,d) \le d + (n-1)\sqrt{d}$ for all $n \ge 2$ and $d \ge 1$.
+\end{theorem}
+
+\begin{proof}
+Let $E := \{\lmax(\sum_{i=1}^n X_i) < \lambda\}$. Since $0 \le (\lambda - \Tr(X_k))_+ \le \lambda$ for each $k$, we have $\prod_{k=1}^n (\lambda - \Tr(X_k))_+ \le \lambda^n$ on $E$, whereas on $E^c$ Lemma~\ref{lem:det-block-frob} gives
+\[
+\prod_{k=1}^n (\lambda - \Tr(X_k))_+
+\;\le\; \frac{n-1}{n} \sum_{1 \le i \ne j \le n} \Tr(X_i X_j) \prod_{k \notin \{i,j\}} (\lambda - \Tr(X_k))_+.
+\]
+Because both upper bounds are nonnegative, the pointwise inequality
+\[
+\prod_{k=1}^n (\lambda - \Tr(X_k))_+
+\;\le\; \lambda^n \mathbf{1}_E + \frac{n-1}{n} \sum_{1 \le i \ne j \le n} \Tr(X_i X_j) \prod_{k \notin \{i,j\}} (\lambda - \Tr(X_k))_+
+\]
+holds everywhere. Note that since $X_i \succeq 0$ and $\E[X_i] \preceq \mu_i \Id_d$, we have $\E[\Tr(X_i)] = \Tr(\E[X_i]) \le d\mu_i < \infty$, hence every matrix entry of $X_i$ lies in $L^1$ (as $|(X_i)_{rs}| \le \frac{1}{2}((X_i)_{rr}+(X_i)_{ss}) \le \Tr(X_i)$). For $i \ne j$, $\Tr(X_i X_j) \ge 0$, so by independence and Tonelli--Fubini,
+\[
+\E[\Tr(X_i X_j)] \;=\; \Tr(\E[X_i]\E[X_j]) \;\le\; \Tr((\mu_i \Id_d)(\mu_j \Id_d)) \;=\; d\mu_i \mu_j,
+\]
+where the inequality uses twice that $0 \preceq A \preceq B$ and $C \succeq 0$ imply $\Tr(AC) \le \Tr(BC)$ since $\Tr((B-A)C) = \Tr(C^{1/2}(B-A)C^{1/2}) \ge 0$.
+
+Set $\alpha_k := \E[(\lambda - \Tr(X_k))_+]$ and $\beta_k := \lambda - d\mu_k > 0$. Since $t_+ \ge t$, we have
+\[
+\alpha_k \;\ge\; \E[\lambda - \Tr(X_k)] \;=\; \lambda - \Tr(\E[X_k]) \;\ge\; \lambda - d\mu_k \;=\; \beta_k \;>\; 0.
+\]
+Taking expectations in the pointwise inequality and using mutual independence yields
+\[
+\lambda^n \Prob(E)
+\;\ge\; \prod_{k=1}^n \alpha_k - \frac{n-1}{n} d \sum_{1 \le i \ne j \le n} \mu_i \mu_j \prod_{k \notin \{i,j\}} \alpha_k
+\;=\; \left(\prod_{k=1}^n \alpha_k\right) \left(1 - \frac{n-1}{n} d \sum_{1 \le i \ne j \le n} \frac{\mu_i \mu_j}{\alpha_i \alpha_j}\right).
+\]
+Since $\alpha_k \ge \beta_k > 0$ for every $k$, we have $\prod_{k=1}^n \alpha_k \ge \prod_{k=1}^n \beta_k > 0$ and
+\[
+1 - \frac{n-1}{n} d \sum_{i \ne j} \frac{\mu_i \mu_j}{\alpha_i \alpha_j}
+\;\ge\; 1 - \frac{n-1}{n} d \sum_{i \ne j} \frac{\mu_i \mu_j}{\beta_i \beta_j} \;>\; 0
+\]
+by hypothesis~\eqref{eq:block-frob-cond}. Multiplying these two positive inequalities and dividing by $\lambda^n$ gives~\eqref{eq:block-frob-bound}. Setting $\mu_1 = \dots = \mu_n = 1$ yields $n(n-1)$ equal terms in the sum, so $\frac{n-1}{n} d \cdot \frac{n(n-1)}{(\lambda-d)^2} = \frac{(n-1)^2 d}{(\lambda-d)^2} < 1 \iff \lambda > d + (n-1)\sqrt{d}$, establishing~\eqref{eq:block-frob-equal} and $\lcrit^{\mathrm{mat}}(n,d) \le d + (n-1)\sqrt{d}$.
+\end{proof}
+
+\begin{remark}[Improvement over the naive trace bound]
+For $n, d \ge 2$, the naive Markov bound on $\Tr(\sum_{i=1}^n X_i)$ yields $\lcrit^{\mathrm{mat}}(n,d) \le nd$. Since
+\[
+nd - \bigl(d + (n-1)\sqrt{d}\bigr) \;=\; (n-1)\sqrt{d}\,(\sqrt{d} - 1) \;>\; 0 \qquad (\forall\, n, d \ge 2),
+\]
+Theorem~\ref{thm:block-frob} strictly improves the trace bound for every nontrivial pair $(n,d)$, and asymptotically reduces the scaling from $nd$ to $d + (n-1)\sqrt{d}$ (order $d$ instead of $nd$ when $d \gg n^2$).
+\end{remark}
+
+\section{Exact Two-Matrix Noncommutative Collapse Threshold}\label{sec:two-matrix}
+
+At $n=2$, the upper bound of Theorem~\ref{thm:block-frob} is matched identically in every dimension $d \ge 1$ and for all positive means $\mu_1, \mu_2 > 0$.
+
+\begin{theorem}[Exact Two-Matrix Threshold]\label{thm:two-matrix}
+For every integer $d \ge 1$ and every $\mu_1, \mu_2 > 0$,
+\begin{equation}\label{eq:two-matrix-exact}
+\lcrit^{\mathrm{mat}}(2,d;\mu_1,\mu_2)
+\;=\; \frac{d(\mu_1+\mu_2) + \sqrt{d^2(\mu_1-\mu_2)^2 + 4d\mu_1\mu_2}}{2}.
+\end{equation}
+In particular, in the equal-means case $\mu_1 = \mu_2 = 1$,
+\begin{equation}\label{eq:two-matrix-equal}
+\lcrit^{\mathrm{mat}}(2,d) \;=\; d + \sqrt{d} \qquad (\forall\, d \ge 1),
+\end{equation}
+and for every $\lambda > d + \sqrt{d}$,
+\[
+\inf_{\substack{X_1, X_2 \in \Mat \text{ indep.} \\ \E[X_i] \preceq \Id_d}} \Prob\!\left(\lmax(X_1 + X_2) < \lambda\right)
+\;\ge\; \left(1 - \frac{d}{\lambda}\right)^2 \left(1 - \frac{d}{(\lambda - d)^2}\right) \;>\; 0.
+\]
+\end{theorem}
+
+\begin{proof}
+Write $\lambda_* := \frac{1}{2}\bigl(d(\mu_1+\mu_2) + \sqrt{d^2(\mu_1-\mu_2)^2 + 4d\mu_1\mu_2}\bigr)$. Notice that $\lambda_*$ is the larger root of the quadratic $q(\lambda) := (\lambda - d\mu_1)(\lambda - d\mu_2) - d\mu_1\mu_2$. Since $q(\max(d\mu_1, d\mu_2)) = -d\mu_1\mu_2 < 0$, we have $\lambda_* > \max(d\mu_1, d\mu_2)$, and for every $\lambda > \lambda_*$ we have $q(\lambda) > 0$, which is equivalent to condition~\eqref{eq:block-frob-cond} at $n=2$:
+\[
+\frac{1}{2}\,d \cdot \frac{2\mu_1\mu_2}{(\lambda - d\mu_1)(\lambda - d\mu_2)} \;=\; \frac{d\mu_1\mu_2}{(\lambda - d\mu_1)(\lambda - d\mu_2)} \;<\; 1.
+\]
+Hence Theorem~\ref{thm:block-frob} gives $\lcrit^{\mathrm{mat}}(2,d;\mu_1,\mu_2) \le \lambda_*$.
+
+For the matching lower bound, let $\{|e_0\rangle,\dots,|e_{d-1}\rangle\}$ be the standard orthonormal basis of $\mathbb{C}^d$ and let $\{|f_0\rangle,\dots,|f_{d-1}\rangle\}$ be the discrete Fourier basis
+\[
+|f_k\rangle := \frac{1}{\sqrt{d}} \sum_{j=0}^{d-1} e^{2\pi i j k / d} |e_j\rangle \qquad (k = 0,\dots,d-1).
+\]
+Let $J, K$ be independent uniform random variables on $\{0,\dots,d-1\}$, and define the independent rank-$1$ PSD random matrices
+\[
+X_1 := d\mu_1 |e_J\rangle\langle e_J|, \qquad X_2 := d\mu_2 |f_K\rangle\langle f_K|.
+\]
+Then $\E[X_1] = \mu_1 \sum_{j=0}^{d-1} |e_j\rangle\langle e_j| = \mu_1 \Id_d$ and $\E[X_2] = \mu_2 \sum_{k=0}^{d-1} |f_k\rangle\langle f_k| = \mu_2 \Id_d$. For every pair $(j,k)$, $|\langle e_j | f_k \rangle|^2 = 1/d$. If $d=1$, then $X_1 + X_2 = \mu_1 + \mu_2 = \lambda_*$ deterministically. For $d \ge 2$, the matrix $A_{jk} := d\mu_1 |e_j\rangle\langle e_j| + d\mu_2 |f_k\rangle\langle f_k|$ has rank~$2$ (since $|\langle e_j | f_k \rangle|^2 = 1/d < 1$), so its nonzero eigenvalues $\nu_1 \ge \nu_2 > 0$ satisfy
+\[
+\nu_1 + \nu_2 = \Tr(A_{jk}) = d(\mu_1 + \mu_2),
+\]
+\[
+\nu_1^2 + \nu_2^2 = \Tr(A_{jk}^2) = d^2\mu_1^2 + d^2\mu_2^2 + 2d^2\mu_1\mu_2 |\langle e_j | f_k \rangle|^2 = d^2\mu_1^2 + d^2\mu_2^2 + 2d\mu_1\mu_2,
+\]
+whence $\nu_1 \nu_2 = \frac{1}{2}((\nu_1+\nu_2)^2 - (\nu_1^2+\nu_2^2)) = d(d-1)\mu_1\mu_2$. Thus $\nu_1$ is the larger root of
+\[
+\nu^2 - d(\mu_1+\mu_2)\nu + d(d-1)\mu_1\mu_2 \;=\; (\nu - d\mu_1)(\nu - d\mu_2) - d\mu_1\mu_2 \;=\; q(\nu),
+\]
+so $\lmax(X_1 + X_2) = \lambda_*$ almost surely (in fact, for every outcome $(j,k)$). Consequently $\Prob(\lmax(X_1 + X_2) < \lambda_*) = 0$, proving $\lcrit^{\mathrm{mat}}(2,d;\mu_1,\mu_2) \ge \lambda_*$. Setting $\mu_1 = \mu_2 = 1$ gives $\lambda_* = d + \sqrt{d}$.
+\end{proof}
+
+\begin{remark}[Mutually unbiased bases strictly beat SIC-POVMs]\label{rem:sic-povm}
+A symmetric informationally complete POVM (SIC-POVM) in $\mathbb{C}^d$ consists of $d^2$ unit vectors $\{|\psi_r\rangle\}_{r=1}^{d^2}$ with $|\langle \psi_r | \psi_s \rangle|^2 = \frac{1}{d+1}$ for $r \ne s$ and $\frac{1}{d}\sum_{r=1}^{d^2} |\psi_r\rangle\langle\psi_r| = \Id_d$. Taking independent $X_1 = d|\psi_R\rangle\langle\psi_R|$ and $X_2 = d|\psi_S\rangle\langle\psi_S|$ with $R,S \sim \mathrm{Unif}\{1,\dots,d^2\}$ gives $\E[X_i] = \Id_d$ and $\lmax(X_1 + X_2) = d(1 + |\langle\psi_R|\psi_S\rangle|) = d(1 + (d+1)^{-1/2})$ whenever $R \ne S$ (and $2d$ when $R = S$). For every $d \ge 2$,
+\[
+d\left(1 + \frac{1}{\sqrt{d+1}}\right) \;<\; d + \sqrt{d} \;=\; d\left(1 + \frac{1}{\sqrt{d}}\right),
+\]
+so the unconditional computational--Fourier MUB pair strictly outperforms every SIC-POVM construction in every dimension $d \ge 2$. Table~\ref{tab:n2} compares these quantities across $d = 1,\dots,25$.
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\caption{Exact two-matrix ($n=2$, $\mu_1=\mu_2=1$) thresholds and quantitative lower bounds across dimension $d$. Values are rounded to $6$ decimal places from $50$-digit exact evaluations.}
+\label{tab:n2}
+\footnotesize
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$d$ & $d+1$ & SIC-POVM & Exact $\lcrit^{\mathrm{mat}}(2,d)$ & Gap & Thm.~\ref{thm:block-frob} lb at \\
+ & (vec.\ lb) & $d(1+(d+1)^{-1/2})$ & $= d+\sqrt{d}$ & $\sqrt{d}-1$ & $\lambda = d+\sqrt{d}+1$ \\
+\midrule
+$1$  & $2.000000$  & $1.707107$  & $2.000000$  & $0.000000$ & $0.333333$ \\
+$2$  & $3.000000$  & $3.154701$  & $3.414214$  & $0.414214$ & $0.196478$ \\
+$3$  & $4.000000$  & $4.500000$  & $4.732051$  & $0.732051$ & $0.135867$ \\
+$4$  & $5.000000$  & $5.788854$  & $6.000000$  & $1.000000$ & $0.102041$ \\
+$5$  & $6.000000$  & $7.041241$  & $7.236068$  & $1.236068$ & $0.080671$ \\
+$8$  & $9.000000$  & $10.666667$ & $10.828427$ & $1.828427$ & $0.047579$ \\
+$10$ & $11.000000$ & $13.015113$ & $13.162278$ & $2.162278$ & $0.036519$ \\
+$16$ & $17.000000$ & $19.880570$ & $20.000000$ & $3.000000$ & $0.020408$ \\
+$25$ & $26.000000$ & $29.902903$ & $30.000000$ & $4.000000$ & $0.011446$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact Commutative Threshold \texorpdfstring{$\lcrit^{\mathrm{vec}}(2,2) = 3$}{lcrit\^{}vec(2,2) = 3} and Quantum--Classical Separation}\label{sec:vec-22}
+
+We first record the universal vectorial lower bound, valid for all $n, d \ge 1$.
+
+\begin{proposition}[Universal Vectorial Lower Bound]\label{prop:vec-lb}
+For every $n \ge 1$ and $d \ge 1$,
+\[
+\lcrit^{\mathrm{vec}}(n, d) \;\ge\; n + d - 1.
+\]
+\end{proposition}
+
+\begin{proof}
+Let $X_1$ be uniformly distributed on $\{d e_1, \dots, d e_d\} \subset \mathbb{R}_+^d$ (where $e_1,\dots,e_d$ is the standard basis), and let $X_2 = \dots = X_n = (1,\dots,1) \in \mathbb{R}_+^d$ deterministically. Then $X_1,\dots,X_n$ are independent with $\E[X_i] = (1,\dots,1)$ for every $i$, and $\|X_1 + \dots + X_n\|_\infty = d + (n-1) = n + d - 1$ almost surely. Hence $\Prob(\|X_1 + \dots + X_n\|_\infty < n + d - 1) = 0$.
+\end{proof}
+
+We now prove that for $n = 2, d = 2$ this lower bound is sharp for \emph{all} Borel probability laws (without finite-support or regularity assumptions), with an explicit uniform quantitative small-ball bound.
+
+\begin{lemma}[Abel--Helly Fractional Identity]\label{lem:book-id}
+For all real numbers $u, v \in [0, 1/3]$,
+\begin{equation}\label{eq:book-id}
+\frac{u}{1 + 3v} + \frac{v}{1 + 3u} \;\le\; \frac{1}{3}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By symmetry, assume $0 \le v \le u \le 1/3$. Direct expansion gives
+\begin{align*}
+\frac{1}{3} - \frac{u}{1 + 3v} - \frac{v}{1 + 3u}
+&\;=\; \frac{(1+3u)(1+3v) - 3u(1+3u) - 3v(1+3v)}{3(1+3u)(1+3v)} \\
+&\;=\; \frac{(1 - 9u^2) + 9v(u - v)}{3(1+3u)(1+3v)} \;\ge\; 0,
+\end{align*}
+since $0 \le u \le 1/3 \implies 1 - 9u^2 \ge 0$ and $0 \le v \le u \implies 9v(u - v) \ge 0$.
+\end{proof}
+
+\begin{theorem}[Exact Vectorial Threshold $\lcrit^{\mathrm{vec}}(2,2) = 3$ and Quantitative Separation]\label{thm:vec-22}
+Let $X_1 = (A, B)$ and $X_2 = (C, D)$ be independent Borel random vectors in $\mathbb{R}_+^2$ with $\E[A], \E[B], \E[C], \E[D] \le 1$. Then for every $\lambda > 3$,
+\begin{equation}\label{eq:vec-22-quant}
+\Prob\!\left(\|X_1 + X_2\|_\infty < \lambda\right)
+\;\ge\; \left(\frac{\lambda - 3}{3\lambda}\right)^2 \;>\; 0.
+\end{equation}
+Consequently,
+\[
+\lcrit^{\mathrm{vec}}(2,2) \;=\; 3 \;<\; 2 + \sqrt{2} \;=\; \lcrit^{\mathrm{mat}}(2,2).
+\]
+In particular, at the exact quantum collapse threshold $\lambda = 2 + \sqrt{2}$, every commutative pair satisfies $\Prob(\|X_1 + X_2\|_\infty < 2 + \sqrt{2}) \ge (17 - 12\sqrt{2})/18 \approx 0.001635 > 0$, whereas quantum pairs collapse to probability~$0$.
+\end{theorem}
+
+\begin{proof}
+Let $\lambda > 3$ and set $\varepsilon := \Prob(\|X_1 + X_2\|_\infty < \lambda) = \Prob(A + C < \lambda,\, B + D < \lambda) \ge 0$ and $\delta := \sqrt{\varepsilon} \ge 0$. Suppose for contradiction that $\delta < \frac{\lambda - 3}{3\lambda}$, i.e.,
+\begin{equation}\label{eq:delta-hyp}
+\frac{1}{\lambda} + \delta \;<\; \frac{1}{3}.
+\end{equation}
+We derive a contradiction in four steps.
+
+\smallskip\noindent\textbf{Step 1 (Monotone profiles).} For $a \in [0, \lambda]$, define
+\[
+P(a) := \Prob(A < a), \qquad Q(a) := \Prob(C \ge \lambda - a).
+\]
+Then $P$ is nondecreasing and left-continuous on $[0,\lambda]$ with $P(0) = 0$, while $Q$ is nondecreasing and right-continuous on $[0,\lambda]$ with $Q(\lambda) = \Prob(C \ge 0) = 1$.
+
+\smallskip\noindent\textbf{Step 2 (First-coordinate Abel--Tonelli bound).} Since $A, C \ge 0$, Tonelli's theorem and the substitution $c = \lambda - a$ give
+\[
+\E[A] = \int_0^\infty \Prob(A \ge a)\,da \ge \int_0^\lambda (1 - P(a))\,da,
+\qquad
+\E[C] = \int_0^\infty \Prob(C \ge c)\,dc \ge \int_0^\lambda Q(a)\,da.
+\]
+Hence, defining $L_a(\alpha) := \alpha(1 - P(a)) + (1 - \alpha) Q(a)$, every $\alpha \in [0, 1]$ satisfies
+\begin{equation}\label{eq:L-bound}
+\inf_{a \in [0,\lambda]} L_a(\alpha)
+\;\le\; \frac{1}{\lambda} \int_0^\lambda L_a(\alpha)\,da
+\;\le\; \frac{\alpha \E[A] + (1-\alpha)\E[C]}{\lambda}
+\;\le\; \frac{1}{\lambda} \;<\; \frac{1}{3}.
+\end{equation}
+
+\smallskip\noindent\textbf{Step 3 (Second-coordinate $\delta$-Pareto bound).} For each $a \in [0,\lambda]$, define the $\delta$-quantile Pareto frontier
+\[
+\gamma_\delta(a) := \sup\bigl\{b \in [0,\lambda] : \Prob(A < a,\, B < b) \le \delta\bigr\}.
+\]
+The set is nonempty (it contains $b=0$ since $B \ge 0$), and $\gamma_\delta : [0,\lambda] \to [0,\lambda]$ is nonincreasing. Two direct consequences follow:
+\begin{itemize}
+    \item If $b \in [0, \gamma_\delta(a))$, then there exists $b' \in (b, \gamma_\delta(a)]$ with $\Prob(A < a, B < b') \le \delta$, hence $\Prob(A < a, B < b) \le \delta$ and
+    \[
+    \Prob(B \ge b) \;\ge\; \Prob(A < a) - \Prob(A < a,\, B < b) \;\ge\; P(a) - \delta.
+    \]
+    \item If $b \in (\gamma_\delta(a), \lambda]$, then $\Prob(A < a, B < b) > \delta$. By independence of $(A,B)$ and $(C,D)$ and the inclusion $\{A < a, B < b\} \cap \{C < \lambda - a, D < \lambda - b\} \subseteq \{A + C < \lambda, B + D < \lambda\}$,
+    \[
+    \Prob(A < a,\, B < b)\cdot \Prob(C < \lambda - a,\, D < \lambda - b) \;\le\; \varepsilon \;=\; \delta^2.
+    \]
+    Dividing by $\Prob(A < a, B < b) > \delta$ (and noting that if $\delta = 0$, the product is $0$ with positive first factor, so the second factor is $0 = \delta$) gives $\Prob(C < \lambda - a, D < \lambda - b) \le \delta$, whence
+    \[
+    \Prob(D \ge \lambda - b) \;\ge\; \Prob(C < \lambda - a) - \Prob(C < \lambda - a,\, D < \lambda - b) \;\ge\; 1 - Q(a) - \delta.
+    \]
+\end{itemize}
+Now define, for each $b \in (0,\lambda)$, the generalized inverse $a_\delta(b) := \sup\{a \in [0,\lambda] : \gamma_\delta(a) > b\}$ (with $\sup \emptyset := 0$). We claim that for every $b \in (0,\lambda)$,
+\begin{equation}\label{eq:BD-pointwise}
+\Prob(B \ge b) \;\ge\; P(a_\delta(b)) - \delta
+\qquad\text{and}\qquad
+\Prob(D \ge \lambda - b) \;\ge\; 1 - Q(a_\delta(b)) - \delta.
+\end{equation}
+Indeed:
+\begin{itemize}
+    \item If $a_\delta(b) > 0$, then for every $a' \in [0, a_\delta(b))$ we have $\gamma_\delta(a') > b$ (by monotonicity of $\gamma_\delta$), so $\Prob(B \ge b) \ge P(a') - \delta$; letting $a' \uparrow a_\delta(b)$ and using left-continuity of $P$ yields $\Prob(B \ge b) \ge P(a_\delta(b)) - \delta$. If $a_\delta(b) = 0$, then $P(0) - \delta = -\delta \le 0 \le \Prob(B \ge b)$ trivially.
+    \item If $a_\delta(b) < \lambda$, then for every $a'' \in (a_\delta(b), \lambda]$ we have $\gamma_\delta(a'') \le b$, so for every $b' \in (b, \lambda]$ we have $b' > \gamma_\delta(a'')$ and hence $\Prob(D \ge \lambda - b') \ge 1 - Q(a'') - \delta$. Letting $a'' \downarrow a_\delta(b)$ (using right-continuity of $Q$) and then $b' \downarrow b$ (so $\{D \ge \lambda - b'\} \downarrow \{D \ge \lambda - b\}$) gives $\Prob(D \ge \lambda - b) \ge 1 - Q(a_\delta(b)) - \delta$. If $a_\delta(b) = \lambda$, then $1 - Q(\lambda) - \delta = -\delta \le 0 \le \Prob(D \ge \lambda - b)$ trivially.
+\end{itemize}
+Setting $M_a(\beta) := \beta P(a) + (1-\beta)(1 - Q(a))$, Tonelli's theorem and~\eqref{eq:BD-pointwise} yield, for every $\beta \in [0,1]$,
+\begin{equation}\label{eq:M-bound}
+\inf_{a \in [0,\lambda]} M_a(\beta) - \delta
+\;\le\; \frac{1}{\lambda} \int_0^\lambda \bigl(M_{a_\delta(b)}(\beta) - \delta\bigr)\,db
+\;\le\; \frac{\beta\E[B] + (1-\beta)\E[D]}{\lambda}
+\;\le\; \frac{1}{\lambda},
+\end{equation}
+so by~\eqref{eq:delta-hyp}, $\inf_{a \in [0,\lambda]} M_a(\beta) \le \frac{1}{\lambda} + \delta < \frac{1}{3}$ for every $\beta \in [0,1]$.
+
+\smallskip\noindent\textbf{Step 4 (1-dimensional Helly contradiction).} For each $a \in [0,\lambda]$, define the closed intervals
+\[
+F_a := \{\alpha \in [0,1] : L_a(\alpha) \ge 1/3\}, \qquad
+G_a := \{\beta \in [0,1] : M_a(\beta) \ge 1/3\}.
+\]
+By~\eqref{eq:L-bound} and~\eqref{eq:M-bound}, $\bigcap_{a \in [0,\lambda]} F_a = \emptyset$ and $\bigcap_{a \in [0,\lambda]} G_a = \emptyset$. By compactness of $[0,1]$ and Helly's theorem in dimension~$1$, there exist $a_1, a_2 \in [0,\lambda]$ with $F_{a_1} \cap F_{a_2} = \emptyset$ and $b_1, b_2 \in [0,\lambda]$ with $G_{b_1} \cap G_{b_2} = \emptyset$. We distinguish the degenerate and generic cases:
+
+\emph{Case 1: Some $F_{a_0} = \emptyset$.} Then $L_{a_0}(1) = 1 - P(a_0) < 1/3$ (so $P(a_0) > 2/3$) and $L_{a_0}(0) = Q(a_0) < 1/3$.
+\begin{itemize}
+    \item If some $G_{b_0} = \emptyset$, then $P(b_0) < 1/3 < 2/3 < P(a_0) \implies b_0 < a_0$, while $Q(b_0) > 2/3 > 1/3 > Q(a_0) \implies b_0 > a_0$, a contradiction.
+    \item Otherwise $G_{b_1}, G_{b_2} \ne \emptyset$ are disjoint closed subintervals of $[0,1]$. Without loss of generality $G_{b_1}$ lies strictly to the left of $G_{b_2}$, so $M_{b_1}(1) = P(b_1) < 1/3 \le 1 - Q(b_1)$ and $M_{b_2}(0) = 1 - Q(b_2) < 1/3 \le P(b_2)$ (i.e., $Q(b_2) > 2/3$). Monotonicity gives $b_1 < a_0 < b_2$, whence $Q(b_1) \le Q(a_0) < 1/3$ and $P(b_2) \ge P(a_0) > 2/3$. Then $M_{b_1}(1/2) = \frac{1}{2}(P(b_1) + 1 - Q(b_1)) > \frac{1}{3}$ and $M_{b_2}(1/2) = \frac{1}{2}(P(b_2) + 1 - Q(b_2)) > \frac{1}{3}$, so $1/2 \in G_{b_1} \cap G_{b_2}$, contradiction.
+\end{itemize}
+
+\emph{Case 2: Some $G_{b_0} = \emptyset$ and all $F_a \ne \emptyset$.} Then $P(b_0) < 1/3$ and $Q(b_0) > 2/3$. Without loss of generality $F_{a_1}$ lies strictly to the left of $F_{a_2}$, so $P(a_1) > 2/3$, $Q(a_1) \ge 1/3$, $Q(a_2) < 1/3$, and $P(a_2) \le 2/3$. Monotonicity gives $a_2 < b_0 < a_1$, whence $P(a_2) \le P(b_0) < 1/3$ and $Q(a_1) \ge Q(b_0) > 2/3$. Then $L_{a_1}(1/2) > 1/3$ and $L_{a_2}(1/2) > 1/3$, so $1/2 \in F_{a_1} \cap F_{a_2}$, contradiction.
+
+\emph{Case 3: All $F_a, G_a$ are nonempty.} Without loss of generality $F_{a_1} = [0, \alpha_1]$ and $F_{a_2} = [\alpha_2, 1]$ with $0 \le \alpha_1 < \alpha_2 \le 1$, and $G_{b_1} = [0, \beta_1]$ and $G_{b_2} = [\beta_2, 1]$ with $0 \le \beta_1 < \beta_2 \le 1$. Writing $x_1 := P(b_1), y_1 := Q(b_1)$, $x_2 := P(a_2), y_2 := Q(a_2)$, $x_3 := P(a_1), y_3 := Q(a_1)$, and $x_4 := P(b_2), y_4 := Q(b_2)$, the endpoint signs give
+\[
+x_1 < \tfrac{1}{3},\; y_1 \le \tfrac{2}{3};\qquad
+x_2 \le \tfrac{2}{3},\; y_2 < \tfrac{1}{3};\qquad
+x_3 > \tfrac{2}{3},\; y_3 \ge \tfrac{1}{3};\qquad
+x_4 \ge \tfrac{1}{3},\; y_4 > \tfrac{2}{3}.
+\]
+In particular, $b_1 < a_1$ (since $x_1 < 1/3 < 2/3 < x_3$) and $a_2 < b_2$ (since $y_2 < 1/3 < 2/3 < y_4$). Computing the unique roots $\alpha_1, \alpha_2, \beta_1, \beta_2$ of $L_{a_i}(\alpha)=1/3$ and $M_{b_i}(\beta)=1/3$ and clearing the strictly positive denominators shows that $\alpha_1 < \alpha_2$ and $\beta_1 < \beta_2$ are equivalent to
+\begin{align}
+(y_3 - \tfrac{1}{3})(\tfrac{2}{3} - x_2) &\;<\; (x_3 - \tfrac{2}{3})(\tfrac{1}{3} - y_2), \label{eq:I}\\
+(\tfrac{2}{3} - y_1)(x_4 - \tfrac{1}{3}) &\;<\; (\tfrac{1}{3} - x_1)(y_4 - \tfrac{2}{3}). \label{eq:II}
+\end{align}
+We exhaust all four orderings of $(b_1, a_2)$ and $(a_1, b_2)$:
+\begin{enumerate}
+    \item $b_1 \le a_2$ and $a_1 \le b_2$: then $y_1 \le y_2 < 1/3$ and $x_4 \ge x_3 > 2/3$, so the left-hand side of~\eqref{eq:II} exceeds $\frac{1}{3}\cdot\frac{1}{3} = \frac{1}{9}$, whereas the right-hand side is at most $\frac{1}{3}\cdot\frac{1}{3} = \frac{1}{9}$, contradiction.
+    \item $a_2 < b_1$ and $b_2 < a_1$: then $x_2 \le x_1 < 1/3$ and $y_3 \ge y_4 > 2/3$, so the left-hand side of~\eqref{eq:I} exceeds $\frac{1}{9}$ while the right-hand side is at most $\frac{1}{9}$, contradiction.
+    \item $b_1 \le a_2$ and $b_2 < a_1$: then $y_1 \le y_2 < 1/3$ and $y_3 \ge y_4 > 2/3$. Set $u := \frac{1}{3} - y_2 \in (0,1/3]$ and $v := y_4 - \frac{2}{3} \in (0,1/3]$. Since $y_3 - \frac{1}{3} \ge \frac{1}{3} + v$ and $x_3 - \frac{2}{3} \le \frac{1}{3}$,~\eqref{eq:I} yields $\frac{2}{3} - x_2 < \frac{u}{1+3v}$. Similarly, since $\frac{2}{3} - y_1 \ge \frac{1}{3} + u$ and $\frac{1}{3} - x_1 \le \frac{1}{3}$,~\eqref{eq:II} yields $x_4 - \frac{1}{3} < \frac{v}{1+3u}$. Because $a_2 < b_2$, we have $x_2 \le x_4$, so
+    \[
+    \frac{1}{3} \;\le\; (\tfrac{2}{3} - x_2) + (x_4 - \tfrac{1}{3}) \;<\; \frac{u}{1+3v} + \frac{v}{1+3u},
+    \]
+    contradicting Lemma~\ref{lem:book-id}.
+    \item $a_2 < b_1$ and $a_1 \le b_2$: then $x_2 \le x_1 < 1/3$ and $x_4 \ge x_3 > 2/3$. Set $u := \frac{1}{3} - x_1 \in (0,1/3]$ and $v := x_3 - \frac{2}{3} \in (0,1/3]$. Inequality~\eqref{eq:I} gives $y_3 - \frac{1}{3} < \frac{v}{1+3u}$ and~\eqref{eq:II} gives $\frac{2}{3} - y_1 < \frac{u}{1+3v}$. Because $b_1 < a_1$, we have $y_1 \le y_3$, so
+    \[
+    \frac{1}{3} \;\le\; (\tfrac{2}{3} - y_1) + (y_3 - \tfrac{1}{3}) \;<\; \frac{u}{1+3v} + \frac{v}{1+3u},
+    \]
+    again contradicting Lemma~\ref{lem:book-id}.
+\end{enumerate}
+Thus~\eqref{eq:delta-hyp} is impossible, proving~\eqref{eq:vec-22-quant}. Together with Proposition~\ref{prop:vec-lb} ($\lcrit^{\mathrm{vec}}(2,2) \ge 3$), this establishes $\lcrit^{\mathrm{vec}}(2,2) = 3$. Evaluating~\eqref{eq:vec-22-quant} at $\lambda = 2 + \sqrt{2}$ yields
+\[
+\left(\frac{\sqrt{2} - 1}{3(2 + \sqrt{2})}\right)^2
+\;=\; \left(\frac{3\sqrt{2} - 4}{6}\right)^2
+\;=\; \frac{17 - 12\sqrt{2}}{18} \;>\; 0. \qedhere
+\]
+\end{proof}
+
+\begin{remark}[Two distinct extremizing families at $\lambda = 3$]\label{rem:vec-ext}
+The threshold $\lcrit^{\mathrm{vec}}(2,2) = 3$ admits at least two structurally distinct extremizers:
+\begin{enumerate}
+    \item \emph{Symmetric non-i.i.d.\ family} (Proposition~\ref{prop:vec-lb}): $X_1 \in \{(2,0), (0,2)\}$ with probabilities $(1/2, 1/2)$ and $X_2 \equiv (1,1)$ deterministically, giving $\|X_1 + X_2\|_\infty \equiv 3$.
+    \item \emph{Asymmetric i.i.d.\ family}: $X_1, X_2$ i.i.d.\ taking $(0, 3)$ with probability $1/3$ and $(3/2, 0)$ with probability $2/3$. Then $\E[X_i] = (1, 1)$ and the four support sums $(0,6), (3/2,3), (3/2,3), (3,0)$ all have $\ell_\infty$-norm at least~$3$ (with minimum $3$ attained).
+\end{enumerate}
+\end{remark}
+
+\section{Constant-Trace Carath\'eodory Law, Qubits, Clifford Chains, and \texorpdfstring{$3$}{3}-MUBs}\label{sec:const-trace}
+
+We now turn to the constant-trace regime $\Tconst = \{A \in \Mat : \Tr(A) = d\}$, which encompasses all rank-$1$ MUB projections, Pauli/Clifford observables, and normalized quantum states $d\rho$.
+
+\begin{lemma}[Zero-Mean Carath\'eodory Selection in $\mathbb{R}^k$]\label{lem:cara-sel}
+Let $n, k \ge 1$ and $R > 0$. Let $F_1,\dots,F_n \subset \mathbb{R}^k$ be finite sets contained in the closed Euclidean ball $B_2^k(R) = \{x \in \mathbb{R}^k : \|x\|_2 \le R\}$ such that $0 \in \conv(F_i)$ for every $i = 1,\dots,n$. Then there exists a tuple $(v_1,\dots,v_n) \in \prod_{i=1}^n F_i$ satisfying
+\begin{equation}\label{eq:cara-sel}
+\left\|\sum_{i=1}^n v_i\right\|_2 \;\le\; R\sqrt{\min(n, k)}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $P_i := \conv(F_i) \subset B_2^k(R)$ and consider the nonempty compact convex polytope
+\[
+Q := \left\{(x_1,\dots,x_n) \in \prod_{i=1}^n P_i : \sum_{i=1}^n x_i = 0\right\}
+\]
+(which contains $(0,\dots,0)$). Let $x^* = (x_1^*,\dots,x_n^*)$ be an extreme point of $Q$, and define $I := \{i \in \{1,\dots,n\} : x_i^* \notin F_i\}$. Since $\ext(P_i) \subseteq F_i$, every $i \in I$ satisfies $x_i^* \in P_i \setminus \ext(P_i)$, so there exists a nonzero vector $w_i \in \mathbb{R}^k$ such that $x_i^* \pm w_i \in P_i$.
+
+We claim that $|I| \le k$. Suppose to the contrary that $|I| > k$. Then the vectors $\{w_i : i \in I\} \subset \mathbb{R}^k$ are linearly dependent, so there exist scalars $(c_i)_{i \in I}$, not all zero, with $\sum_{i \in I} c_i w_i = 0$ and $\max_{i \in I} |c_i| \le 1$. Defining $x^{\pm}$ by $x_i^{\pm} := x_i^* \pm c_i w_i$ for $i \in I$ and $x_i^{\pm} := x_i^*$ for $i \notin I$, convexity of $P_i$ ensures $x^{\pm} \in \prod_{i=1}^n P_i$, while $\sum_{i=1}^n x_i^{\pm} = \sum_{i=1}^n x_i^* \pm \sum_{i \in I} c_i w_i = 0$. Thus $x^{\pm} \in Q$, $x^+ \ne x^-$, and $x^* = \frac{1}{2}(x^+ + x^-)$, contradicting that $x^*$ is an extreme point of $Q$. Hence $|I| \le \min(n, k)$.
+
+Now choose mutually independent random vectors $Z_1,\dots,Z_n$ as follows: for each $i \in I$, write $x_i^* \in \conv(F_i)$ as a convex combination of points of $F_i$ and let $Z_i$ be an $F_i$-valued random vector with $\E[Z_i] = x_i^*$; for each $i \notin I$, set $Z_i \equiv x_i^* \in F_i$ deterministically. Then $\E[\sum_{i=1}^n Z_i] = \sum_{i=1}^n x_i^* = 0$, and by independence,
+\[
+\E\!\left[\left\|\sum_{i=1}^n Z_i\right\|_2^2\right]
+\;=\; \sum_{i=1}^n \E\bigl[\|Z_i - x_i^*\|_2^2\bigr]
+\;=\; \sum_{i \in I} \bigl(\E[\|Z_i\|_2^2] - \|x_i^*\|_2^2\bigr)
+\;\le\; \sum_{i \in I} R^2
+\;\le\; \min(n, k) R^2.
+\]
+Hence at least one realization $(v_1,\dots,v_n) \in \prod_{i=1}^n F_i$ satisfies~\eqref{eq:cara-sel}.
+\end{proof}
+
+\begin{remark}
+Lemma~\ref{lem:cara-sel} sharpens the classical Bárány--Grinberg~\cite{BaranyGrinberg1981} selection bound in the Euclidean ball by replacing the dimension factor $2\sqrt{k}$ with the exact constant $\sqrt{\min(n, k)}$ via extreme-point face descent coupled with second-moment averaging.
+\end{remark}
+
+\begin{theorem}[Constant-Trace Carath\'eodory Law, Exact All-$n$ Qubit Law, and Multi-Matrix Separations]\label{thm:const-trace}
+Let $n \ge 1$ and $d \ge 2$.
+\begin{enumerate}
+    \item \textbf{Universal constant-trace upper bound.} We have
+    \begin{equation}\label{eq:const-trace-ub}
+    \lcrit^{\mathrm{mat},\,\mathrm{tr}=d}(n, d) \;\le\; n + (d-1)\sqrt{\min(n, d^2 - 1)}.
+    \end{equation}
+    Moreover, whenever $n \le d^2 - 1$ and $\lambda > n + (d-1)\sqrt{n}$, every independent tuple $X_1,\dots,X_n \in \Tconst$ with $\E[X_i] = \Id_d$ satisfies the explicit small-ball bound
+    \begin{equation}\label{eq:const-trace-quant}
+    \Prob\!\left(\lmax\!\left(\sum_{i=1}^n X_i\right) < \lambda\right)
+    \;\ge\; 1 - \frac{n(d-1)^2}{(\lambda - n)^2} \;>\; 0.
+    \end{equation}
+    \item \textbf{Exact all-$n$ qubit constant-trace law ($d = 2$).} For every $n \ge 1$,
+    \begin{equation}\label{eq:qubit-exact}
+    \lcrit^{\mathrm{mat},\,\mathrm{tr}=2}(n, 2) \;=\; n + \sqrt{\min(n, 3)}.
+    \end{equation}
+    \item \textbf{Clifford algebra lower bounds ($d = 2^k$).} For every $k \ge 1$ and $n \ge 1$,
+    \begin{equation}\label{eq:clifford-lb}
+    \lcrit^{\mathrm{mat},\,\mathrm{tr}=2^k}(n, 2^k) \;\ge\; n + \sqrt{\min(n, 2k+1)}.
+    \end{equation}
+    \item \textbf{Exact $3$-MUB separation in $\mathbb{C}^3$ ($n = 3, d = 3$).} Using three mutually unbiased bases in $\mathbb{C}^3$ (Wootters--Fields~\cite{WoottersFields1989}), every one of the $27$ rank-$1$ sums satisfies $\lmax(X_1 + X_2 + X_3) \ge 6$ with minimum $6$ attained, whence
+    \begin{equation}\label{eq:mub3}
+    6 \;\le\; \lcrit^{\mathrm{mat},\,\mathrm{tr}=3}(3, 3) \;\le\; 3 + 2\sqrt{3} \;\approx\; 6.464102,
+    \end{equation}
+    strictly surpassing the vectorial lower bound $n + d - 1 = 5$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We prove the four parts in sequence.
+
+\smallskip\noindent\textbf{Part 1.} Let $\Htr := \{H \in M_d(\mathbb{C}) : H = H^\dagger,\, \Tr(H) = 0\}$ equipped with the Frobenius inner product $\langle U, V \rangle = \Tr(UV)$, so $\Htr \cong \mathbb{R}^{d^2-1}$ as a real Euclidean space ($k = d^2 - 1$). First, for any $A \in \Tconst$, the eigenvalues $\alpha_1,\dots,\alpha_d \ge 0$ satisfy $\sum \alpha_j = d$, hence $\Tr(A^2) = \sum \alpha_j^2 \le (\sum \alpha_j)^2 = d^2$ and
+\[
+\|A - \Id_d\|_\HS^2 \;=\; \Tr(A^2) - 2\Tr(A) + d \;=\; \Tr(A^2) - d \;\le\; d^2 - d \;=\; d(d-1) \;=:\; R^2.
+\]
+Second, for any $H \in \Htr$ with eigenvalues $\eta_1 \ge \dots \ge \eta_d$ ($\sum \eta_j = 0$), if $\eta_1 > 0$ then Cauchy--Schwarz gives $\|H\|_\HS^2 = \eta_1^2 + \sum_{j=2}^d \eta_j^2 \ge \eta_1^2 + \frac{1}{d-1}\eta_1^2 = \frac{d}{d-1}\eta_1^2$, so in all cases
+\begin{equation}\label{eq:traceless-op}
+\lmax(H) \;\le\; \sqrt{\frac{d-1}{d}}\,\|H\|_\HS.
+\end{equation}
+
+For $n \le d^2 - 1$, let $Y_i := X_i - \Id_d \in \Htr$. Then $Y_1,\dots,Y_n$ are independent with $\E[Y_i] = 0$ and $\|Y_i\|_\HS^2 \le R^2 = d(d-1)$ almost surely, so $S := \sum_{i=1}^n Y_i$ satisfies $\E[\|S\|_\HS^2] = \sum_{i=1}^n \E[\|Y_i\|_\HS^2] \le n d(d-1)$. By~\eqref{eq:traceless-op} and Markov's inequality, for every $\lambda > n + (d-1)\sqrt{n}$,
+\[
+\Prob\!\left(\lmax\!\left(\sum_{i=1}^n X_i\right) \ge \lambda\right)
+\;=\; \Prob(\lmax(S) \ge \lambda - n)
+\;\le\; \Prob\!\left(\|S\|_\HS^2 \ge \frac{d}{d-1}(\lambda - n)^2\right)
+\;\le\; \frac{n(d-1)^2}{(\lambda - n)^2},
+\]
+yielding~\eqref{eq:const-trace-quant}.
+
+For arbitrary $n \ge 1$ (in particular $n > d^2 - 1$), fix $\lambda > n + (d-1)\sqrt{\min(n, d^2-1)}$ and suppose for contradiction that $\inf \Prob(\lmax(\sum_{i=1}^n X_i) < \lambda) = 0$. Choose a sequence of product laws $\mu_1^{(m)} \otimes \dots \otimes \mu_n^{(m)}$ on the compact metric space $\Tconst^n$ with $\int_{\Tconst} A\,d\mu_i^{(m)}(A) = \Id_d$ and $(\mu_1^{(m)} \otimes \dots \otimes \mu_n^{(m)})(U_\lambda) \to 0$, where $U_\lambda := \{(A_1,\dots,A_n) \in \Tconst^n : \lmax(\sum_{i=1}^n A_i) < \lambda\}$ is open in $\Tconst^n$. By Prokhorov's theorem (weak compactness of $\mathcal{P}(\Tconst)$), along a subsequence $\mu_i^{(m)} \Rightarrow \mu_i \in \mathcal{P}(\Tconst)$ weakly for each $i = 1,\dots,n$. Continuity and boundedness of $A \mapsto A$ on $\Tconst$ preserve $\int_{\Tconst} A\,d\mu_i(A) = \Id_d$, and weak continuity of product measures together with the Portmanteau theorem for the open set $U_\lambda$ gives
+\[
+(\mu_1 \otimes \dots \otimes \mu_n)(U_\lambda)
+\;\le\; \liminf_{m \to \infty} (\mu_1^{(m)} \otimes \dots \otimes \mu_n^{(m)})(U_\lambda) \;=\; 0.
+\]
+Hence $U_\lambda$ is disjoint from $\supp(\mu_1 \otimes \dots \otimes \mu_n) = \prod_{i=1}^n \supp(\mu_i)$. Let $K_i := \supp(\mu_i) - \Id_d \subset \Htr \cap B_2^k(R)$. Since $K_i$ is compact, $\conv(K_i)$ is compact and contains the barycenter $0 = \int_{K_i} y\,d\tilde{\mu}_i(y)$. By Carath\'eodory's theorem in $\mathbb{R}^k$, for each $i$ there exists a finite subset $F_i \subseteq K_i$ ($|F_i| \le k + 1$) with $0 \in \conv(F_i)$. Applying Lemma~\ref{lem:cara-sel} produces $(v_1,\dots,v_n) \in \prod_{i=1}^n F_i \subseteq \prod_{i=1}^n K_i$ with $\|\sum_{i=1}^n v_i\|_\HS \le R\sqrt{\min(n, k)}$. Setting $A_i := \Id_d + v_i \in \supp(\mu_i)$ and using~\eqref{eq:traceless-op} yields
+\begin{align*}
+\lmax\!\left(\sum_{i=1}^n A_i\right)
+&\;=\; n + \lmax\!\left(\sum_{i=1}^n v_i\right) \\
+&\;\le\; n + \sqrt{\frac{d-1}{d}}\,\sqrt{d(d-1)}\,\sqrt{\min(n, d^2-1)}
+\;=\; n + (d-1)\sqrt{\min(n, d^2-1)} \;<\; \lambda,
+\end{align*}
+contradicting $\prod_{i=1}^n \supp(\mu_i) \cap U_\lambda = \emptyset$. This proves~\eqref{eq:const-trace-ub}.
+
+\smallskip\noindent\textbf{Part 2 and Part 3 (Pauli / Clifford constructions).} Let $d = 2^k$ ($k \ge 1$) and let $\Gamma_1,\dots,\Gamma_{2k+1} \in M_{2^k}(\mathbb{C})$ be $2k+1$ pairwise anticommuting Hermitian involutions generating the Clifford algebra $\mathrm{Cl}_{2k+1}$: $\Gamma_a = \Gamma_a^\dagger$, $\Gamma_a \Gamma_b + \Gamma_b \Gamma_a = 2\delta_{ab} \Id_{2^k}$ (constructed recursively from the Pauli matrices $\sigma_1, \sigma_2, \sigma_3$ at $k=1$ via $\Gamma_j^{(k+1)} = \Gamma_j^{(k)} \otimes \sigma_3$ for $1 \le j \le 2k+1$, $\Gamma_{2k+2}^{(k+1)} = \Id_{2^k} \otimes \sigma_1$, $\Gamma_{2k+3}^{(k+1)} = \Id_{2^k} \otimes \sigma_2$). Note $\Tr(\Gamma_a) = 0$ because $\Gamma_a = \Gamma_b \Gamma_a \Gamma_b = -\Gamma_a$ for $b \ne a$ implies $\Tr(\Gamma_a) = -\Tr(\Gamma_a)$.
+
+Let $m := \min(n, 2k+1)$, and let $\varepsilon_1,\dots,\varepsilon_m \in \{\pm 1\}$ be independent Rademacher signs. Define
+\[
+X_i := \Id_{2^k} + \varepsilon_i \Gamma_i \quad (1 \le i \le m), \qquad
+X_i := \Id_{2^k} \quad (m < i \le n).
+\]
+Since $\Gamma_i^2 = \Id_{2^k}$ and $\Tr(\Gamma_i) = 0$, each $X_i$ is PSD with $\Tr(X_i) = 2^k$ (so $X_i \in \mathcal{T}_{2^k}$) and $\E[X_i] = \Id_{2^k}$. For every sign realization, $S := \sum_{i=1}^m \varepsilon_i \Gamma_i$ satisfies
+\[
+S^2 \;=\; \sum_{i=1}^m \varepsilon_i^2 \Gamma_i^2 + \sum_{1 \le i < j \le m} \varepsilon_i \varepsilon_j (\Gamma_i \Gamma_j + \Gamma_j \Gamma_i) \;=\; m\,\Id_{2^k},
+\]
+and $\Tr(S) = 0$, so the eigenvalues of $S$ are $\pm\sqrt{m}$ (each with multiplicity $2^{k-1}$). Therefore $\lmax(\sum_{i=1}^n X_i) = n + \sqrt{m}$ deterministically, proving~\eqref{eq:clifford-lb}. For $k = 1$ ($d = 2$), $2k+1 = 3 = d^2 - 1$ and $d - 1 = 1$, so~\eqref{eq:clifford-lb} matches~\eqref{eq:const-trace-ub} identically, proving~\eqref{eq:qubit-exact}.
+
+\smallskip\noindent\textbf{Part 4 (Exact $3$-MUBs in $\mathbb{C}^3$).} Let $\omega := e^{2\pi i / 3}$ and consider the three Wootters--Fields mutually unbiased orthonormal bases $B^{(0)}, B^{(1)}, B^{(2)}$ of $\mathbb{C}^3$ with columns ($j,r \in \{0,1,2\}$):
+\[
+|b_j^{(0)}\rangle = |e_j\rangle, \qquad
+|b_j^{(1)}\rangle = \frac{1}{\sqrt{3}}\sum_{r=0}^2 \omega^{jr}|e_r\rangle, \qquad
+|b_j^{(2)}\rangle = \frac{1}{\sqrt{3}}\sum_{r=0}^2 \omega^{jr + r^2}|e_r\rangle.
+\]
+One checks directly that $|\langle b_j^{(a)} | b_l^{(c)} \rangle|^2 = 1/3$ for all $a \ne c$ and $j, l \in \{0,1,2\}$. Take independent uniform indices $J_0, J_1, J_2 \in \{0,1,2\}$ and set $X_a := 3 |b_{J_a}^{(a)}\rangle\langle b_{J_a}^{(a)}| \in \mathcal{T}_3$, so $\E[X_a] = \Id_3$. For every one of the $27$ triples $(j_0, j_1, j_2)$, the sum $M := X_0 + X_1 + X_2 \in M_3(\mathbb{C})_+$ satisfies $\Tr(M) = 9$ and
+\[
+\Tr(M^2) \;=\; \sum_{a=0}^2 \Tr(X_a^2) + 2\sum_{0 \le a < c \le 2} \Tr(X_a X_c) \;=\; 3 \cdot 9 + 2 \cdot 3 \cdot \bigl(9 \cdot \tfrac{1}{3}\bigr) \;=\; 45.
+\]
+Hence the second elementary symmetric polynomial of the eigenvalues of $M$ is $e_2(M) = \frac{1}{2}((\Tr M)^2 - \Tr(M^2)) = \frac{1}{2}(81 - 45) = 18$, so the characteristic polynomial of $M$ is
+\[
+p_M(\lambda) \;=\; \lambda^3 - 9\lambda^2 + 18\lambda - \det(M) \;=\; \lambda(\lambda - 3)(\lambda - 6) - \det(M).
+\]
+Since $M \succeq 0$, we have $\det(M) \ge 0$, hence $p_M(6) = -\det(M) \le 0$ while $\lim_{\lambda \to +\infty} p_M(\lambda) = +\infty$. By the intermediate value theorem, $\lmax(M) \ge 6$ for \emph{all} $27$ triples (with equality if and only if $\det(M) = 0$). Exact symbolic evaluation confirms that $\det(M) = 0$ is attained on $9$ of the $27$ triples (for example, $(j_0, j_1, j_2) = (0, 0, 0)$, where the three basis vectors are linearly dependent because $|b_0^{(2)}\rangle = \omega |b_0^{(1)}\rangle + \frac{1 - \omega}{\sqrt{3}} |b_0^{(0)}\rangle$, giving eigenvalues $\{0, 3, 6\}$) and $\det(M) = 9$ on the remaining $18$ triples (giving $\lmax(M) = 3 + 2\sqrt{3}\cos(\pi/18) \approx 6.411474$). Thus $\lcrit^{\mathrm{mat},\,\mathrm{tr}=3}(3,3) \ge 6$, while Part~1 gives $\lcrit^{\mathrm{mat},\,\mathrm{tr}=3}(3,3) \le 3 + 2\sqrt{3}$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Comparison of universal multi-matrix bounds across $(d, n)$: vectorial lower bound $n+d-1$, Theorem~\ref{thm:block-frob} general bound $d+(n-1)\sqrt{d}$, and Theorem~\ref{thm:const-trace} constant-trace bound $n+(d-1)\sqrt{\min(n, d^2-1)}$. Exact values are marked with $(\star)$.}
+\label{tab:multi}
+\footnotesize
+\begin{tabular}{@{}rrrrrl@{}}
+\toprule
+$d$ & $n$ & $n+d-1$ & Block-Frob. & Const.-trace & Known $\lcrit^{\mathrm{mat},\,\mathrm{tr}=d}$ \\
+ & & (vec.\ lb) & $d+(n-1)\sqrt{d}$ & $n+(d-1)\sqrt{\min(n,d^2-1)}$ & (sharp bounds) \\
+\midrule
+$2$ & $2$ & $3$ & $3.414214^{(\star)}$ & $3.414214^{(\star)}$ & $= 2 + \sqrt{2}$ (exact) \\
+$2$ & $3$ & $4$ & $4.828427$ & $4.732051^{(\star)}$ & $= 3 + \sqrt{3}$ (exact) \\
+$2$ & $4$ & $5$ & $6.242641$ & $5.732051^{(\star)}$ & $= 4 + \sqrt{3}$ (exact) \\
+$2$ & $6$ & $7$ & $9.071068$ & $7.732051^{(\star)}$ & $= 6 + \sqrt{3}$ (exact) \\
+$3$ & $2$ & $4$ & $4.732051^{(\star)}$ & $4.828427$ & $= 3 + \sqrt{3}$ (exact) \\
+$3$ & $3$ & $5$ & $6.464102$ & $6.464102$ & $\in [6,\; 3+2\sqrt{3}]$ ($3$-MUBs) \\
+$3$ & $4$ & $6$ & $8.196152$ & $8.000000$ & $\le 8$ \\
+$4$ & $2$ & $5$ & $6.000000^{(\star)}$ & $6.242641$ & $= 6$ (exact) \\
+$4$ & $5$ & $8$ & $12.000000$ & $11.708204$ & $\in [5+\sqrt{5},\; 5+3\sqrt{5}]$ ($\mathrm{Cl}_5$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Crossover between Block-Frobenius and Carath\'eodory bounds]
+Notice from Table~\ref{tab:multi} that at $(d, n) = (3, 3)$, the general Block-Frobenius ceiling $d + (n-1)\sqrt{d} = 3 + 2\sqrt{3}$ and the constant-trace Carath\'eodory ceiling $n + (d-1)\sqrt{n} = 3 + 2\sqrt{3}$ coincide identically (as $d + (n-1)\sqrt{d} = n + (d-1)\sqrt{n}$ whenever $n = d$). For $n < d$, Block-Frobenius is sharper (and applies without constant trace); for $n > d$, Carath\'eodory is strictly sharper (and saturates at $n + O_d(1)$ for $n \ge d^2 - 1$).
+\end{remark}
+
+\section{Collapse of the Scalar Feige Threshold \texorpdfstring{$\lambda = n + 1$}{lambda = n + 1} in Dimension \texorpdfstring{$d \ge 2$}{d >= 2}}\label{sec:feige-collapse}
+
+In $d = 1$, Feige's theorem~\cite{Feige2006,FuEtAl2026} guarantees $\Prob(\sum_{i=1}^n X_i < n + 1) \ge (1 - \frac{1}{n+1})^n > 1/e$ for all $n \ge 1$. Our final theorem shows that this threshold collapses completely in every higher dimension.
+
+\begin{theorem}[Collapse of Scalar Feige $\lambda = n + 1$ in $d \ge 2$]\label{thm:feige-collapse}
+Let $d \ge 2$ and $n \ge 1$.
+\begin{enumerate}
+    \item \textbf{Strict collapse in all $d \ge 2$.} Even in the commutative cone $\mathbb{R}_+^d$,
+    \[
+    \inf_{\substack{X_1,\dots,X_n \in \mathbb{R}_+^d \text{ indep.} \\ \E[X_i] \le (1,\dots,1)}} \Prob\!\left(\left\|\sum_{i=1}^n X_i\right\|_\infty < n + 1\right) \;=\; 0.
+    \]
+    \item \textbf{Non-strict collapse.} In $\mathbb{R}_+^d$ for all $d \ge 3$ and $n \ge 1$, and in $\Mat$ for all $d \ge 2$ and $n \ge 2$,
+    \[
+    \inf_{\substack{X_1,\dots,X_n \in \Mat \text{ indep.} \\ \E[X_i] \preceq \Id_d}} \Prob\!\left(\lmax\!\left(\sum_{i=1}^n X_i\right) \le n + 1\right) \;=\; 0.
+    \]
+    \item \textbf{Zero-permitting rank-$1$ diagonal Feige law.} Let $X_1,\dots,X_n$ be i.i.d.\ in $\mathbb{R}_+^d$ with $\Prob(X_i = (n+1)e_j) = \frac{1}{n+1}$ for each $j = 1,\dots,d$ (when $d \le n+1$) and $\Prob(X_i = 0) = 1 - \frac{d}{n+1}$. Then $\E[X_i] = (1,\dots,1)$ and
+    \[
+    \Prob\!\left(\left\|\sum_{i=1}^n X_i\right\|_\infty < n + 1\right) \;=\; \left(1 - \frac{d}{n+1}\right)^n \;\xrightarrow[n \to \infty]{}\; e^{-d},
+    \]
+    while for $d \ge n + 1$ the law $X_i \sim \mathrm{Unif}\{d e_1, \dots, d e_d\}$ already achieves $\Prob(\|\sum_{i=1}^n X_i\|_\infty < n+1) = 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part 1.} By Proposition~\ref{prop:vec-lb}, $X_1 \sim \mathrm{Unif}\{d e_1,\dots,d e_d\}$ and $X_2 = \dots = X_n = (1,\dots,1)$ give $\|\sum_{i=1}^n X_i\|_\infty = n + d - 1 \ge n + 1$ almost surely, so $\Prob(\|\sum X_i\|_\infty < n+1) = 0$.
+
+\smallskip\noindent\textbf{Part 2.} When $d \ge 3$, the same construction gives $\|\sum X_i\|_\infty = n + d - 1 \ge n + 2 > n + 1$ almost surely, so $\Prob(\|\sum X_i\|_\infty \le n+1) = 0$. When $d = 2$ and $n \ge 2$, taking $X_1, X_2$ to be the computational--Fourier pair of Theorem~\ref{thm:two-matrix} (with $\lmax(X_1 + X_2) = 2 + \sqrt{2}$ deterministically) and $X_3 = \dots = X_n = \Id_2$ gives $\lmax(\sum_{i=1}^n X_i) = n + \sqrt{2} > n + 1$ almost surely, so $\Prob(\lmax(\sum X_i) \le n+1) = 0$.
+
+\smallskip\noindent\textbf{Part 3.} For $d \le n + 1$, the $d+1$ atoms $\{0, (n+1)e_1,\dots,(n+1)e_d\}$ have probabilities summing to $1$ and mean $\E[X_i] = \sum_{j=1}^d \frac{1}{n+1}(n+1)e_j = (1,\dots,1)$. Moreover, $\|\sum_{i=1}^n X_i\|_\infty < n+1$ holds if and only if $X_1 = \dots = X_n = 0$, which occurs with probability $(1 - d/(n+1))^n \to e^{-d}$ as $n \to \infty$. For $d \ge n + 1$, taking $X_i \sim \mathrm{Unif}\{d e_1,\dots,d e_d\}$ gives $\|\sum_{i=1}^n X_i\|_\infty \ge d \ge n + 1$ almost surely.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:feige-collapse} clarifies what replaces $\lambda = n + 1$ in higher dimensions: by Theorem~\ref{thm:block-frob}, the natural noncommutative Feige level above collapse is $\lambda = d + (n-1)\sqrt{d} + 1$ (or $\lambda = n + (d-1)\sqrt{\min(n, d^2-1)} + 1$ in the constant-trace regime), where strictly positive universal small-ball lower bounds are guaranteed.
+\end{remark}
+
+\section{Open Problems and Conjectures}\label{sec:open}
+
+Our results immediately expose three sharp open problems in noncommutative and multidimensional small-deviation theory.
+
+\begin{conjecture}[Exact Vectorial Collapse Threshold for All $(n, d)$]\label{conj:vec-all}
+For every $n \ge 1$ and $d \ge 1$,
+\[
+\lcrit^{\mathrm{vec}}(n, d) \;=\; n + d - 1.
+\]
+\end{conjecture}
+
+Theorem~\ref{thm:vec-22} establishes Conjecture~\ref{conj:vec-all} for $(n, d) = (2, 2)$ (alongside the boundary cases $n = 1$ and $d = 1$), and exploratory numerical optimization on finite-support laws for $(n, d) \in \{(2,3), (2,4), (3,2), (3,3), (4,2)\}$ found no violation of $\lambda \le n + d - 1$. If Conjecture~\ref{conj:vec-all} holds even at $n = 2$, then Theorem~\ref{thm:two-matrix} immediately implies an \emph{unbounded} additive quantum--classical separation
+\[
+\lcrit^{\mathrm{mat}}(2, d) - \lcrit^{\mathrm{vec}}(2, d) \;=\; (d + \sqrt{d}) - (d + 1) \;=\; \sqrt{d} - 1 \;\xrightarrow[d \to \infty]{}\; \infty.
+\]
+
+\begin{problem}[Exact Three-Matrix Threshold in $\mathbb{C}^3$]\label{prob:3mub}
+Determine the exact values of $\lcrit^{\mathrm{mat},\,\mathrm{tr}=3}(3, 3)$ and $\lcrit^{\mathrm{mat}}(3, 3)$, both currently bracketed in $[6,\, 3 + 2\sqrt{3}]$. Does the $3$-MUB value $6$ give the exact threshold, or do non-MUB rank-$1$ configurations exceed $6$?
+\end{problem}
+
+\begin{problem}[Unrestricted All-$n$ Qubit Threshold]\label{prob:qubit-unres}
+By Theorems~\ref{thm:block-frob} and~\ref{thm:const-trace}, for $d = 2$ and $n \ge 3$ we have
+\[
+n + \sqrt{\min(n, 3)} \;=\; \lcrit^{\mathrm{mat},\,\mathrm{tr}=2}(n, 2) \;\le\; \lcrit^{\mathrm{mat}}(n, 2) \;\le\; 2 + (n-1)\sqrt{2}.
+\]
+Does $\lcrit^{\mathrm{mat}}(n, 2)$ coincide with $n + \sqrt{3}$ for all $n \ge 3$, or can variable-trace PSD qubit laws strictly surpass the constant-trace ceiling $n + \sqrt{3}$?
+\end{problem}
+
+\section{Formal Verification and Zero-Float Computational Certification}\label{sec:verif}
+
+All core discrete, algebraic, and combinatorial components of Theorems~\ref{thm:block-frob}--\ref{thm:feige-collapse} are independently verified in the public MIT companion repository\footnote{\url{https://github.com/lluiseriksson/noncommutative-feige-samuels}} across two layers:
+
+\begin{enumerate}
+    \item \textbf{Standalone Lean~4.36.0 (\texttt{Init}-only, zero \texttt{sorry}, zero \texttt{native\_decide}).} The modules {\footnotesize\nolinkurl{lean/FeigeMatrix.lean}} and {\footnotesize\nolinkurl{lean/AuditAxioms.lean}} build under {\footnotesize\nolinkurl{-DwarningAsError=true}} with zero external dependencies (no Mathlib), formalizing $18$ exact integer/list theorems audited by {\footnotesize\nolinkurl{#print axioms}}:
+    \begin{itemize}\raggedright
+        \item \emph{Axiom-free ($1$ theorem):} {\footnotesize\nolinkurl{multi_matrix_quantum_separation_witnesses}} (verifying $3 + 3 - 1 < 6$ and $(4 - 3)^2 < 3$, i.e., $6 > 5$ and $3 + \sqrt{3} > 4$).
+        \item \emph{Choice-free, \texttt{[propext]} only ($2$ theorems):} {\footnotesize\nolinkurl{traceless_frob_ceiling_cancellation}} and {\footnotesize\nolinkurl{qubit_caratheodory_ceiling_exact}}.
+        \item \emph{Choice-free, \texttt{[propext, Quot.sound]} ($10$ theorems):} {\footnotesize\nolinkurl{block_frobenius_positive_margin}}, {\footnotesize\nolinkurl{two_matrix_inhom_discriminant}}, {\footnotesize\nolinkurl{dft_beats_sic_povm_all_d}}, {\footnotesize\nolinkurl{quantum_beats_vectorial_n2_all_d}}, {\footnotesize\nolinkurl{helly_abel_book_inequality}} (Lemma~\ref{lem:book-id} over $\mathbb{Z}$), {\footnotesize\nolinkurl{helly_abel_no_simultaneous_gap}}, {\footnotesize\nolinkurl{linear_increment_lower_bound}}, {\footnotesize\nolinkurl{constant_trace_hs_radius_sq}}, {\footnotesize\nolinkurl{scalar_feige_collapses_all_d_ge_2}}, and {\footnotesize\nolinkurl{rank1_collapse_when_d_ge_n_plus_1}}.
+        \item \emph{Standard Lean kernel, \texttt{[propext, Classical.choice, Quot.sound]} ($5$ theorems):} {\footnotesize\nolinkurl{list_cauchy_schwarz}}, {\footnotesize\nolinkurl{traceless_frobenius_core}} (the integer core of Lemma~\ref{lem:det-block-frob} and~\eqref{eq:traceless-op}), {\footnotesize\nolinkurl{helly_bilinear_equiv}}, {\footnotesize\nolinkurl{weighted_inc_sum_ge}}, and {\footnotesize\nolinkurl{block_frobenius_beats_trace_bound}}.
+    \end{itemize}
+    \emph{Scope note.} The Lean~4.36.0 development certifies the discrete, algebraic, and polynomial inequality cores over $\mathbb{Z}$ and integer lists; the continuous measure-theoretic, Tonelli/Prokhorov, and complex matrix spectral arguments are proved analytically in Sections~\ref{sec:block-frob}--\ref{sec:feige-collapse}.
+    \item \textbf{AST-audited zero-float SymPy verification (\texttt{scripts/verify\_zero\_float.py}, $6/6$ pytest).} An AST gate enforces zero floating-point literals, zero \texttt{float()} calls, and zero \texttt{ast.Div} nodes across the script. Using exact rational and cyclotomic arithmetic, the suite verifies: (i)~the two-matrix computational--Fourier spectrum $\lmax = d+\sqrt{d}$ across $d \in \{2,3,4,5\}$ and inhomogeneous $\mu_1,\mu_2$; (ii)~Lemma~\ref{lem:book-id} and both $\lambda=3$ extremizing families in Theorem~\ref{thm:vec-22}; (iii)~all $8$ Pauli sign combinations in $M_2(\mathbb{C})$ and all $32$ Clifford $\mathrm{Cl}_5$ sign combinations in $M_4(\mathbb{C})$; (iv)~the exact characteristic polynomial $\lambda^3 - 9\lambda^2 + 18\lambda - \det(M)$ and exact determinant distribution ($9$ zeros and $18$ values equal to $9$) over all $27$ triples of Wootters--Fields $3$-MUBs in $\mathbb{C}^3$; and (v)~the Theorem~\ref{thm:feige-collapse} collapse formulas.
+\end{enumerate}
+
+\section*{Acknowledgments and Disclosure}
+This manuscript was developed with computational, formalization, and drafting assistance from Google Antigravity. All theorems, proofs, Lean~4 formalizations, and symbolic verification scripts were audited and verified by the author. The manuscript is licensed under CC-BY-4.0 and the companion Lean~4 and Python code under the MIT License.
+
+\begin{thebibliography}{9}
+
+\bibitem{BaranyGrinberg1981}
+I.~B\'ar\'any and V.~S.~Grinberg,
+\emph{On some combinatorial questions in finite dimensional spaces},
+Linear Algebra Appl.\ \textbf{41} (1981), 1--9.
+
+\bibitem{Feige2006}
+U.~Feige,
+\emph{On sums of independent random variables with unbounded variance and estimating the average degree in a graph},
+SIAM J.\ Comput.\ \textbf{35} (2006), no.~4, 964--984.
+
+\bibitem{FuEtAl2026}
+W.~Fu, Y.~Han, G.~Wang, J.~Yan, P.~Zhang, and Z.~Zhou,
+\emph{Sharp small-deviation inequalities for sums of independent nonnegative random variables},
+arXiv:2607.23980 (2026).
+
+\bibitem{Ling2026}
+Z.~Ling,
+\emph{On Samuels' conjecture},
+arXiv:2608.18392 (2026).
+
+\bibitem{Samuels1966}
+S.~M.~Samuels,
+\emph{On a Chebyshev-type inequality for sums of independent random variables},
+Ann.\ Math.\ Statist.\ \textbf{37} (1966), no.~1, 248--259.
+
+\bibitem{Tropp2012}
+J.~A.~Tropp,
+\emph{User-friendly tail bounds for sums of random matrices},
+Found.\ Comput.\ Math.\ \textbf{12} (2012), no.~4, 389--434.
+
+\bibitem{WoottersFields1989}
+W.~K.~Wootters and B.~D.~Fields,
+\emph{Optimal state-determination by mutually unbiased measurements},
+Ann.\ Phys.\ \textbf{191} (1989), no.~2, 363--381.
+
+\end{thebibliography}
+
+\end{document}
